@@ -259,12 +259,7 @@ export function makeNetwork(mode, layer = 1) {
         second.t,
       )
       output.lookup = [0.49 + lane * 0.08, 0.9 + lane * 0.08]
-      if (i === 7)
-        label(table, 'N-gram tables', short(stats.tables) + ' → L02', -1, {
-          id: 'ngram',
-          length: 32,
-          x: -8.48,
-        })
+      if (i === 7) label(table, 'N-gram tables', short(stats.tables) + ' → L02', -1, { id: 'ngram' })
     }
     label(start, 'Input', '', 1, { token: 'input', length: 40 })
     label(embed, 'Embedding', '', 1, { length: 40 })
@@ -288,7 +283,7 @@ export function makeNetwork(mode, layer = 1) {
         rows: 16,
       })
       bundle(lookup, inMix, 56, { alpha: 0.31, spread: 0.23 })
-      label(lookup, 'N-grams', '', 1, { length: 35 })
+      label(lookup, 'Lookup result', '', 1, { length: 35 })
     }
     const projections = []
     const kinds = qsa
@@ -351,7 +346,7 @@ export function makeNetwork(mode, layer = 1) {
     }
     bypass(inMix, mix, -1, 4, cyan, 4.7)
     bypass(mix, collect, 1, 4, violet, 4.85)
-    label(inMix, '4 streams', '', -1, { length: 43 })
+    label(inMix, '4 streams', '', -1, { length: layer === 2 ? 26 : 43 })
     label(projections[0], qsa ? 'Q · K · V' : 'QKV + gates', '', 1)
     label(attn, qsa ? 'Attention' : 'Recurrent state', '', -1, { length: 62 })
     label(attnExit, 'Projection', '', 1)

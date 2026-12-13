@@ -1,4 +1,4 @@
-import { tr } from './i18n.js'
+import { plain, tr } from './i18n.js'
 import { icon } from './icons.js'
 import { sparse, clean, esc, two, pct, vectorFor, stageName, A, M } from './model.js'
 import { wave } from './charts.js'
@@ -42,14 +42,14 @@ export function layerInspector(pass, frame, cursor) {
     <div class="ins-block layer-info">
       ${ple ? `<button data-action="ple" class="detail-link"><span>${tr('{0}N-gram lookup', icon('Hash', 17))}</span><b>${tr('16 rows {0}', icon('ArrowUpRight', 15))}</b></button>` : ''}
       <button class="detail-link" data-action="attention"><span>${icon('Waypoints', 17)}${title}</span><b>${icon('ArrowUpRight', 16)}</b></button>
-      <span class="note">${blurb}</span>
+      <span class="note">${blurb}</span>${plain(qsa ? 'Imagine 16 readers each noticing different words.' : 'Imagine 32 readers each updating their own notes.')}
     </div>
     <div class="ins-block layer-info">
       <button class="detail-link" data-action="experts"><span>${tr('{0}Expert routing', icon('Grid2x2', 16))}</span><b>${icon('ArrowUpRight', 16)}</b></button>
       <button data-action="experts" class="expert-thumb">
         ${miniRouter(info)}
         <span><strong>8 <span class="muted">/ 256</span></strong><small>${tr('routed + 1 shared')}</small><small class="winner">#${info.ids[0]} · ${pct(info.scores[0])}</small></span>
-      </button>
+      </button>${plain('Eight are picked. One always joins in.')}
     </div>
     <div class="layer-actions">
       <button class="wide-action" data-action="flow">${tr('{0}Matrix flow', icon('Workflow', 16))}</button>

@@ -1,4 +1,4 @@
-import { tr } from './i18n.js'
+import { plain, tr } from './i18n.js'
 import { icon } from './icons.js'
 import { stats as s, num, short, esc, clean, E, A, STAGES, two, sparse } from './model.js'
 
@@ -12,6 +12,7 @@ const weightGroups = () => ({
     ),
     '40 × 256 × 3 × 2,048 × 512',
     'mlp.switch_mlp.gate_proj',
+    'Each layer has 256 helpers on call. Only eight are picked for each piece.',
   ],
   ple: [
     tr('N-gram lookup'),
@@ -26,6 +27,7 @@ const weightGroups = () => ({
       ),
     tr('20.480B in tables + 21.029M to mix'),
     'ple.ple_embedding.ngram_embedding.0',
+    'The tables are huge, but each lookup reads just one row from each table.',
   ],
   memory: [
     tr('Attention'),
@@ -36,6 +38,7 @@ const weightGroups = () => ({
     ),
     '30 × 33,718,464 + 10 × 28,574,464',
     'linear_attn.in_proj_qkv',
+    'Some layers update brief notes. Others can look back at specific words.',
   ],
   tokens: [
     tr('Embedding & head'),
@@ -46,6 +49,7 @@ const weightGroups = () => ({
     ),
     '2 × 248,320 × 2,048',
     'embed_tokens',
+    'One table turns text into numbers. Another turns numbers into scores for possible words.',
   ],
   vision: [
     tr('Vision encoder'),
@@ -56,6 +60,7 @@ const weightGroups = () => ({
     ),
     tr('27 blocks + embeddings + merger'),
     null,
+    'This part reads pictures and sits idle when you give it only text.',
   ],
   mixers: [
     tr('Residual mixers'),
@@ -66,6 +71,7 @@ const weightGroups = () => ({
     ),
     '80 × 4,235,264 + 4,202,496',
     'attn_hyper_connection.input_mix_weight_down',
+    'These parts decide how to combine four sets of notes at each step.',
   ],
   shared: [
     tr('Shared experts'),
@@ -76,6 +82,7 @@ const weightGroups = () => ({
     ),
     '40 × (3,145,728 + 2,048)',
     'mlp.shared_expert_gate',
+    'One regular helper joins every time, even when the eight others change.',
   ],
   routers: [
     tr('Routers'),
@@ -86,6 +93,7 @@ const weightGroups = () => ({
     ),
     '40 × 256 × 2,048',
     'mlp.gate',
+    'This part ranks the helpers and picks the eight best matches.',
   ],
 })
 const button = (key, label, active, attr) =>
@@ -106,7 +114,7 @@ export function scaleView(root, { read, seek, navigate, open }) {
     const big = rows.filter(([k]) => k === 'routed' || k === 'ple')
     const small = rows.filter(([k]) => k !== 'routed' && k !== 'ple')
     const largeTotal = big.reduce((v, [, spec]) => v + spec[1], 0)
-    const [title, n, tint, description, formula, matrix] = specs[selected]
+    const [title, n, tint, description, formula, matrix, summary] = specs[selected]
     const layers = pass.layers
       .map(
         (l, i) =>
@@ -116,7 +124,7 @@ export function scaleView(root, { read, seek, navigate, open }) {
     root.innerHTML = `<div class="scale-inner">
       <div class="scale-heading">
         <div><h1>${tr('Parameter map')}</h1>
-        <p>Qwen4-35B-A3B <span>·</span> ${tr('Area represents the number of learned values.')}</p></div>
+        <p>Qwen4-35B-A3B <span>·</span> ${tr('Area represents the number of learned values.')}${plain('A box twice as large represents twice as many numbers.')}</p></div>
         <div class="segmented">${button('core', tr('35B core'), !full, 'size')}${button('full', tr('Full checkpoint'), full, 'size')}</div>
       </div>
       <div class="scale-layout">
@@ -153,7 +161,7 @@ export function scaleView(root, { read, seek, navigate, open }) {
           <div class="groups">${rows.map(([k, [name, size, color]]) => `<button data-category="${k}" aria-pressed="${k === selected}" style="--mass:${color}"><i></i><span>${name}</span><b>${short(size)}</b><small>${((size / t) * 100).toFixed(size / t < 0.001 ? 2 : 1)}%</small></button>`).join('')}</div>
           <section class="group-info" style="--mass:${tint}">
             <h3>${title}</h3><span class="exact-count">${tr('{0} weights', num(n))}</span>
-            <p>${description}</p><div class="group-formula">${formula}</div>
+            <p>${description}${plain(summary)}</p><div class="group-formula">${formula}</div>
             <button class="inline-button" data-more>${matrix ? tr('Inspect a matrix') : tr('About the checkpoint')} ${icon('ArrowUpRight', 15)}</button>
           </section>
         </aside>
@@ -167,11 +175,11 @@ export function scaleView(root, { read, seek, navigate, open }) {
         ]
           .map(([n, label]) => button(n, label, n === bits, 'bits'))
           .join('')}</div>
-        <p>${tr('{0} values × {1} bits ÷ 8. This ideal estimate excludes quantization metadata, caches and runtime memory. The actual mixed-precision 4-bit MLX checkpoint occupies 32.15 GB.', num(t), bits)}</p>
+        <p>${tr('{0} values × {1} bits ÷ 8. This ideal estimate excludes quantization metadata, caches and runtime memory. The actual mixed-precision 4-bit MLX checkpoint occupies 32.15 GB.', num(t), bits)}${plain('Storing each number with fewer bits saves space. The file also needs extra information.')}</p>
       </section>
       <div class="scale-questions">
-        <details><summary>${tr('How does 35B become roughly 56B?')}</summary><p>${tr('The 35.02B core includes the embedding, all 40 decoder layers apart from the special n-gram module, and the output head. The MLX conversion adds 20.50B n-gram and 446.57M vision parameters. The separate multi-token prediction module in the original release is absent. This inventory counts unpacked tensor shapes.')}</p></details>
-        <details><summary>${tr('Why does the model say 3B active?')}</summary><p>${tr('Only 8 of each layer’s 256 routed experts run. Counting the remaining core tensors in full gives about 3.81B. Counting just the input embedding row actually read brings that to about 3.30B before the extra lookup module. Qwen’s model card rounds to 3B. The map highlights routed experts only. Shared experts and attention also run.')}</p></details>
+        <details><summary>${tr('How does 35B become roughly 56B?')}</summary><p>${tr('The 35.02B core includes the embedding, all 40 decoder layers apart from the special n-gram module, and the output head. The MLX conversion adds 20.50B n-gram and 446.57M vision parameters. The separate multi-token prediction module in the original release is absent. This inventory counts unpacked tensor shapes.')}${plain('Count the phrase tables and image reader too, and the total rises from 35 to about 56 billion.')}</p></details>
+        <details><summary>${tr('Why does the model say 3B active?')}</summary><p>${tr('Only 8 of each layer’s 256 routed experts run. Counting the remaining core tensors in full gives about 3.81B. Counting just the input embedding row actually read brings that to about 3.30B before the extra lookup module. Qwen’s model card rounds to 3B. The map highlights routed experts only. Shared experts and attention also run.')}${plain('A library can hold millions of books even if you open only a few for one question.')}</p></details>
       </div>
     </div>`
     const canvases = root.querySelectorAll('.layer-tile canvas')

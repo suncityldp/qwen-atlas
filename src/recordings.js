@@ -1,4 +1,4 @@
-import { tr } from './i18n.js'
+import { plain, tr } from './i18n.js'
 import { icon } from './icons.js'
 import { esc, installRecording, examples } from './model.js'
 
@@ -41,7 +41,7 @@ export function recordingPanel() {
     kicker: tr('Qwen4 · 4-bit'),
     body: `${
       local
-        ? `<p>${tr('Run a short completion on this computer’s Qwen4 model. Use a plain text prefix of up to 32 tokens. The recorder uses greedy decoding and saves the same measurements as the built-in examples.')}</p>
+        ? `<p>${tr('Run a short completion on this computer’s Qwen4 model. Use a plain text prefix of up to 32 tokens. The recorder uses greedy decoding and saves the same measurements as the built-in examples.')}${plain('Write the start of a sentence to see how the model finishes it.')}</p>
       <form id="capture">
         <label for="prefix">${tr('Prompt')}</label>
         <textarea id="prefix" rows="3" maxlength="320" required placeholder="A rainbow appears when"></textarea>
@@ -50,7 +50,7 @@ export function recordingPanel() {
           <button class="wide-action" type="submit">${tr('{0}Record & play', icon('Activity', 16))}</button>
         </div>
       </form>`
-        : `<p>${tr('Open a')} <b>.qwen.json</b> ${tr('recording from the Neural Atlas repository. The file stays on this device. It replaces the custom example for this session only.')}</p>`
+        : `<p>${tr('Open a')} <b>.qwen.json</b> ${tr('recording from the Neural Atlas repository. The file stays on this device. It replaces the custom example for this session only.')}${plain('This file lets you replay a calculation that has already happened.')}</p>`
     }
       <div id="record-status" role="status"></div>
       <div class="record-tools">
@@ -61,8 +61,8 @@ export function recordingPanel() {
       ${examples.custom ? `<p class="fine">${tr('Custom example · {0}', esc(examples.custom.prompt))}</p>` : ''}
       ${
         local
-          ? `<p class="fine">${tr('Closing this dialog cancels a running recording. The prompt goes only to the local Python process. Save your recording here before closing the page.')}</p>`
-          : `<details><summary>${tr('How can I record a new prompt?')}</summary><p>${tr('The standalone viewer replays traces without loading the weights. With the repository and a local copy of the MLX 4-bit checkpoint, start the optional recorder using')} <code>npm run live</code>${tr('. Open its local address and choose Example → Record a prompt. See the repository README for setup.')}</p></details>`
+          ? `<p class="fine">${tr('Closing this dialog cancels a running recording. The prompt goes only to the local Python process. Save your recording here before closing the page.')}${plain('Keep this window open until the work finishes and you have saved it.')}</p>`
+          : `<details><summary>${tr('How can I record a new prompt?')}</summary><p>${tr('The standalone viewer replays traces without loading the weights. With the repository and a local copy of the MLX 4-bit checkpoint, start the optional recorder using')} <code>npm run live</code>${tr('. Open its local address and choose Example → Record a prompt. See the repository README for setup.')}${plain('Replaying needs only this page. Making a new recording also needs the model on your computer.')}</p></details>`
       }`,
     mount(root, onReady) {
       const status = root.querySelector('#record-status')

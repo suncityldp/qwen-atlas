@@ -60,7 +60,11 @@ test('all moving cables stay on their faces, including the two ends of the unfol
         for (const c of graph.cables) {
           const { a, b, c: control, d, gain } = c.pose
           check(a, c.source === origin ? exit : c.source.pose)
-          check(d, c.target === origin ? entrance : c.target.pose)
+          if (c.source.table != null && n === 2) {
+            const port = detail.byId.get('ple').pose
+            near(d[0], entrance.x + (port.x - entrance.x) * open)
+            near(d[1], (entrance.y - entrance.h / 2) * (1 - open) + (port.y - port.h / 2) * open)
+          } else check(d, c.target === origin ? entrance : c.target.pose)
           if (!b.every(Number.isFinite) || !control.every(Number.isFinite) || !Number.isFinite(gain))
             assert.fail('Invalid curve control point')
         }
@@ -94,9 +98,10 @@ test('the other 39 layers remain visible and ordered at every focus, then return
     paths.push(model.byId.get('output').pose.x)
     assert.ok(paths.every((x, i) => i === 0 || x > paths[i - 1]))
     arrange(model, detail, n, 1, 1)
-    assert.ok(!model.visible && detail.visible)
-    assert.ok(model.nodes.every(p => p.pose.opacity === 0))
-    assert.ok(model.cables.every(c => c.pose.gain === 0))
+    assert.equal(model.visible, n === 2)
+    assert.ok(detail.visible)
+    for (const p of model.nodes) assert.equal(p.pose.opacity, n === 2 && p.table != null ? 1 : 0)
+    for (const c of model.cables) assert.equal(c.pose.gain, n === 2 && c.source.table != null ? 1 : 0)
     assert.ok(model.dots.every(d => d.pose.gain === 0))
     arrange(model, detail, n, 1, 0)
     assert.ok(model.visible && detail.visible)

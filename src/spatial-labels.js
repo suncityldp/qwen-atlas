@@ -1,4 +1,4 @@
-import { tr } from './i18n.js'
+import { plain, tr } from './i18n.js'
 import { Vector3 } from 'three'
 import { clamp, clean, count, layerName, N, num, pct, short, sparse, two } from './model.js'
 import { mix, windowed } from './unfold.js'
@@ -156,12 +156,13 @@ export class Labels {
       el.style.transform = `translate3d(${px.toFixed(1)}px,${py.toFixed(1)}px,0) translate(-50%,-50%)`
       el.style.setProperty('--stem', Math.max(0, Math.abs(anchor - py) - size / 2 - 2) + 'px')
     }
-    for (const [graph, opacity] of helpers) {
+    for (const [graph, groupOpacity] of helpers) {
       if (!graph) continue
       const inner = graph === this.detail
       const items = [...graph.labels].sort((a, b) => Number(!!b.token) - Number(!!a.token))
       for (const item of items) {
         const { target, element: el, side } = item
+        const opacity = item.id === 'ngram' ? target.pose.opacity : groupOpacity
         const omit = inner && narrow && ['mix', 'moeMix', 'attnOut', 'shared', 'collect'].includes(target.id)
         if (opacity < 0.015 || omit) {
           el.hidden = true
@@ -170,7 +171,9 @@ export class Labels {
         const active = !narrow && item === this.stack && this.active
         const p = (active || target).pose
         let x = p.x
-        if (item.x != null && !active) {
+        if (item.id === 'ngram') {
+          x = (p.x + graph.byId.get('ngram-8').pose.x) / 2
+        } else if (item.x != null && !active) {
           x = inner ? mix(this.model.byId.get('layer-' + focus).x, plan.x(item.x), open) : item.x
         }
         const point = view.screen(x, p.y + (side * p.h) / 2, p.z)
@@ -232,6 +235,7 @@ export function explain(id, pass, layer, example) {
         'For {0}, each sheet shows the 128 values read from one table. The 16 rows join into a vector that feeds layer 2.',
         token,
       ),
+      summary: 'The last few pieces of text tell each table which row to read.',
       stat: group ? tr('Click to see all 16 row IDs') : tr('Selected row') + ' · ' + num(pass.rows[i]),
     }
   }
@@ -287,6 +291,20 @@ export function explain(id, pass, layer, example) {
       meta: short(weights) + ' ' + tr('weights'),
       title: n === 2 ? tr('Gated DeltaNet + n-grams') : layerName(n),
       body,
+      summary:
+        n === 1
+          ? 'This layer starts a short set of notes for the rest of the model.'
+          : n === 2
+            ? '“Hot” and “dog” together can mean a snack. This step checks combinations like that.'
+            : n === 40
+              ? 'This is the last chance to check the text before scoring possible endings.'
+              : sparse(n)
+                ? pass.index === 0
+                  ? 'There is only one piece of text to look at so far.'
+                  : 'When reading “she”, it helps to look back for a name.'
+                : pass.index === 0
+                  ? 'Each of the 32 readers starts its own set of notes.'
+                  : 'Keep some old notes and add what the new text changes.',
       stat: tr('8 experts chosen · #{0} leads at {1}', info.ids[0], pct(info.scores[0])),
       weights,
     }
@@ -305,6 +323,9 @@ export function explain(id, pass, layer, example) {
             'One of eight small networks chosen for {0}. It expands features through two projections, then sends a weighted update back.',
             token,
           ),
+      summary: shared
+        ? 'This helper always works, but its answer can count more or less.'
+        : 'This helper works on one part of the problem. Its vote has a weight.',
       stat: shared
         ? tr('Shared gate ·') + ' ' + pct(info.shared)
         : tr('Rank {0} of 8 · {1} of the routed mix', rank + 1, pct(info.scores[rank])),
@@ -318,6 +339,7 @@ export function explain(id, pass, layer, example) {
         token,
       ),
       tr('Token ID') + ' ' + num(pass.id),
+      'A word can arrive in pieces. Each piece has its own number.',
     ],
     next: [
       tr(
@@ -326,32 +348,38 @@ export function explain(id, pass, layer, example) {
         nameOf(pass.choices[0][1]),
       ),
       tr('Probability ·') + ' ' + pct(pass.choices[0][2]),
+      'This is the model’s first choice for what comes next.',
     ],
     embed: [
       tr(
         'Finds the row for this token and turns it into a list of numbers. These are the starting values for the four streams.',
       ),
       tr('1 token ID → 2,048 numbers'),
+      'Look up a number in a table to get the starting clues for this piece.',
     ],
     output: [
       tr('Compares the final vector with every vocabulary row to score possible next tokens.'),
       tr('2,048 numbers → 248,320 scores'),
+      'Every possible next piece gets a score, like entries in a contest.',
     ],
     stack: [
       tr(
         'Each layer reads the context, asks a few small networks for updates and passes the result onward. Zoom in on a sheet to open it.',
       ),
       tr('30 memory layers · 10 attention layers'),
+      'Each layer adds to or revises the notes left by the one before it.',
     ],
     mix: [
       tr(
         'Four copies of the token’s running state travel through the model. A gate blends them into one input for attention.',
       ),
       tr('4 streams → 2,048 numbers'),
+      'Combine four versions of the notes before looking back at the text.',
     ],
     ple: [
       tr('Checks the last two and three token IDs together so common patterns can contribute to this layer.'),
       tr('16 rows × 128 numbers'),
+      'Pairs and triples of text pieces can give clues that a single piece misses.',
     ],
     'projection-0': qsa
       ? [
@@ -359,28 +387,41 @@ export function explain(id, pass, layer, example) {
             'Builds questions about what earlier tokens matter and gates that control how much of each answer passes through.',
           ),
           tr('16 queries and 16 output gates'),
+          'Decide what to look for and how much of the answer to use.',
         ]
       : [
           tr('Prepares what to look for, how to find it and the information to write into memory.'),
           tr('16 queries · 16 keys · 32 values'),
+          'Prepare a question, a search label and the information under that label.',
         ],
     'projection-1': qsa
-      ? [tr('Gives this position a searchable key so future tokens can find it.'), tr('2 keys × 256 numbers')]
+      ? [
+          tr('Gives this position a searchable key so future tokens can find it.'),
+          tr('2 keys × 256 numbers'),
+          'Give this piece a label so it can be found later.',
+        ]
       : [
           tr('Controls how much of the existing memory each head keeps before writing new information.'),
           tr('32 retention gates'),
+          'A higher setting keeps more of the old notes.',
         ],
     'projection-2': qsa
-      ? [tr('Stores information from this token for later positions to read.'), tr('2 values × 256 numbers')]
+      ? [
+          tr('Stores information from this token for later positions to read.'),
+          tr('2 values × 256 numbers'),
+          'This is the actual information filed under the label.',
+        ]
       : [
           tr(
             'Controls how strongly each head corrects its memory when the new value differs from its prediction.',
           ),
           tr('32 update gates'),
+          'A bigger setting makes a larger correction when a guess is wrong.',
         ],
     'projection-3': [
       tr('Lets the model choose which parts of the memory readout to pass on.'),
       tr('4,096 output gates'),
+      'Choose which parts of the notes to share with the next step.',
     ],
     memory: qsa
       ? [
@@ -388,20 +429,24 @@ export function explain(id, pass, layer, example) {
             'Compares questions with cached keys, then blends the matching values. Each head can focus on different tokens.',
           ),
           tr('16 heads · {0} visible positions', pass.index + 1),
+          'Different readers can focus on different words in the same sentence.',
         ]
       : [
           tr('Reads and updates a compact memory. The memory stays the same size even as more words arrive.'),
           tr('32 memory matrices · 128 × 128 each'),
+          'The notes fit on the same page even as the story gets longer.',
         ],
     attnOut: [
       tr('Combines the heads and brings their answer back to the width used by the residual streams.'),
       tr('4,096 → 2,048 numbers'),
+      'Combine many answers into one list that fits the next step.',
     ],
     moeMix: [
       tr(
         'Blends the four streams again after attention. The result goes to the router and the active experts.',
       ),
       tr('4 streams → 2,048 numbers'),
+      'Give the chosen helpers the same updated set of notes.',
     ],
     router: [
       tr(
@@ -409,18 +454,21 @@ export function explain(id, pass, layer, example) {
         token,
       ),
       tr('Expert #{0} leads at {1}', info.ids[0], pct(info.scores[0])),
+      'Pick eight helpers from 256 for this piece of text.',
     ],
     collect: [
       tr(
         'Adds together the eight weighted answers and the shared expert’s answer. Each stream gets its own scaled copy.',
       ),
       layer === N ? tr('Next · Final readout') : tr('Next · Layer') + ' ' + two(layer + 1),
+      'Add the helpers’ answers to the four sets of notes in different amounts.',
     ],
   }
-  const [body, stat] = descriptions[id] || [tr('Choose this operation to inspect it.'), '']
+  const [body, stat, summary] = descriptions[id] || [tr('Choose this operation to inspect it.'), '']
   return {
     title: titleFor(id, pass, layer),
     body,
+    summary,
     stat,
     eyebrow: ['next', 'token', 'output', 'embed', 'stack'].includes(id)
       ? tr('Model view')
@@ -470,7 +518,7 @@ export class HoverLabel {
         </svg>
         <div class="tip-card">
           <div class="tip-meta"><span></span><span></span></div>
-          <strong></strong><p></p>
+          <strong></strong><p></p><div class="tip-summary"></div>
           <div class="tip-fact"></div>
         </div>`
       this.panel = card.querySelector('.tip-card')
@@ -484,6 +532,7 @@ export class HoverLabel {
     field('.tip-meta span:last-child').textContent = detail.meta
     field('strong').textContent = detail.title
     field('p').textContent = detail.body
+    field('.tip-summary').innerHTML = detail.summary ? plain(detail.summary) : ''
     const stat = field('.tip-fact')
     stat.innerHTML = icon(detail.weights ? 'Grid2x2' : 'Activity', 14)
     stat.append(detail.stat)

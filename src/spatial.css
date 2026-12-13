@@ -35,7 +35,7 @@
 }
 .tip-card {
   position: absolute;
-  width: min(275px, calc(100% - 16px));
+  width: min(316px, calc(100% - 16px));
   padding: 15px 17px 14px;
   border-radius: 13px;
   background: linear-gradient(135deg, color-mix(in srgb, var(--tone) 8%, #0f1622), #0e1521 80%);
@@ -93,6 +93,10 @@
   letter-spacing: -0.01em;
   color: #c1cddd;
   overflow-wrap: anywhere;
+}
+.tip-card .plain-note {
+  font-size: 12px;
+  line-height: 1.4;
 }
 .tip-fact {
   display: flex;
@@ -212,6 +216,11 @@
   .tip-card p {
     font-size: 12px;
     line-height: 1.4;
+  }
+  .tip-card .plain-note {
+    font-size: 11.5px;
+    margin-top: 4px;
+    line-height: 1.35;
   }
   .tip-fact {
     margin-top: 5px;

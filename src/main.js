@@ -1,4 +1,4 @@
-import { setupLanguage, tr } from './i18n.js'
+import { plain, setupLanguage, tr } from './i18n.js'
 import { scaleView } from './scale.js'
 import { fillIcons, icon } from './icons.js'
 import { SceneView } from './scene.js'
@@ -94,7 +94,7 @@ function tokenInspector() {
       <div class="ins-line"><span class="ins-title">${tr('Next token probabilities')}</span>
       <button class="ins-row ins-action" data-action="probs" aria-label="${tr('Inspect the top 10 probabilities')}" title="${tr('Top 10 probabilities')}">${icon('ArrowUpRight', 16)}</button></div>
       <div class="predictions">${chanceRows(pass.choices.slice(0, 4))}</div>
-      <div class="ins-bottom">${icon('Lightbulb', 15)}<span>${frame.index < trace().count - 1 ? tr('The next token comes from the prompt.') : frame.index === trace().steps.length - 1 ? tr('Recording complete. Scores preview a possible continuation.') : tr('Greedy decoding picks the top score.')}</span></div>
+      <div class="ins-bottom">${icon('Lightbulb', 15)}<span>${frame.index < trace().count - 1 ? tr('The next token comes from the prompt.') : frame.index === trace().steps.length - 1 ? tr('Recording complete. Scores preview a possible continuation.') : tr('Greedy decoding picks the top score.')}${plain(frame.index < trace().count - 1 ? 'The next piece is already written in the input.' : frame.index === trace().steps.length - 1 ? 'The top guess is not added to this example.' : 'The first item in the list gets added to the text.')}</span></div>
     </div>`
 }
 

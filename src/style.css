@@ -450,6 +450,29 @@ h1 {
   text-shadow: 0 1px 6px #080a10;
   transition: background 0.15s;
 }
+.plain-note {
+  display: block;
+  margin-top: 6px;
+  border-left: 2px solid #5be9d65c;
+  padding-left: 9px;
+  color: #cadddf;
+  font-size: 13px;
+  line-height: 1.55;
+  font-weight: 400;
+  letter-spacing: normal;
+  text-align: left;
+}
+.plain-note > span {
+  margin-right: 0.35em;
+  color: var(--teal);
+  font-size: 0.92em;
+  font-weight: 550;
+}
+#inspector .plain-note {
+  font-size: 12px;
+  margin-top: 4px;
+  line-height: 1.4;
+}
 .annotation:hover {
   background: #151d2bd9;
   color: var(--tint);

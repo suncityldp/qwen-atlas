@@ -158,8 +158,8 @@ test('every projection has a description and matrix crop in every layer', () => 
       ...(l === 2 ? shapes.ple : {}),
     }
     for (const [key, dims] of Object.entries(merged)) {
-      const [name, caption] = describe(key)
-      assert.ok(name && !name.includes('undefined') && caption, key)
+      const [name, caption, summary] = describe(key)
+      assert.ok(name && !name.includes('undefined') && caption && summary, key)
       const crop = matrixCrop(key, l, data)
       assert.ok(crop && crop.values.length === crop.rows * crop.cols, key)
       assert.ok(crop.values.length <= 256)

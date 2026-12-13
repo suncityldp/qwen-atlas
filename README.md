@@ -6,6 +6,8 @@
 
 Use **中文** or **EN** in the top right to switch languages without losing your place. The viewer remembers your choice. The recorded prompts and outputs stay in their original language.
 
+技术说明下方的「通俗解释」用一句话说明这一步在做什么。切换到英文后，看 **In simple terms** 这一行。
+
 Explore [Qwen4-35B-A3B](https://huggingface.co/Qwen/Qwen4-35B-A3B) one token at a time. Rotate a Three.js model of all 40 decoder layers, open a layer and trace its matrix operations, then watch a selected word become the next input.
 
 **Open [index.html](index.html) in a current browser.** This single file includes the visualizer, fonts, shaders, four recordings, weight samples and licenses. It runs offline from disk. You can share just that file. The optional Python recorder needs a separate local checkpoint.
@@ -17,6 +19,10 @@ Explore [Qwen4-35B-A3B](https://huggingface.co/Qwen/Qwen4-35B-A3B) one token at 
 三维总览左下方的绿色薄片代表 8 张二元组表，蓝色薄片代表 8 张三元组表。每张薄片显示当前词元从该表读出的 128 个值。悬停可查看命中行号，点击表或标签可查看全部 16 行。暂停播放时，查表过程会慢速循环。开启「减少动态效果」可静止查看。
 
 The green sheets below the input represent eight bigram tables. The blue sheets represent eight trigram tables. Each sheet shows the 128 values retrieved from one table for the current token. Hover for its row ID or click to inspect all 16 lookups. In Model view at 1×, the first 1.5 seconds of each pass show the lookup feeding layer 2. Pausing loops the lookup slowly. Reduce motion freezes it.
+
+层视图也会显示这 16 张表。沿连线展开第 2 层，可以看到「查表结果」怎样送入这一层。打开「仅显示本层」后，只有第 2 层保留这组表。
+
+Layer view keeps the 16 tables connected to layer 2. Open layer 2 to follow the animation to **Lookup result**. With **Only this layer** enabled, the tables appear only in layer 2.
 
 ## Open a layer in place
 

@@ -227,6 +227,8 @@ async function desktop() {
   await hover(2)
   await page.mouse.click(...(await point(2)))
   await phase('layer', 2)
+  await el('.annotation[data-part=ngram]').hover()
+  assert.match(await el('#network-hint .plain-note').innerText(), /which row to read/)
   assert.ok(await el('.labels [data-part=ple]').isVisible())
   await el('.labels [data-part=ple]').hover()
   assert.match(await tip().textContent(), /N-gram lookup/)

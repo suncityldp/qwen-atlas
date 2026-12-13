@@ -1,4 +1,4 @@
-import { tr } from './i18n.js'
+import { plain, tr } from './i18n.js'
 import { icon } from './icons.js'
 import {
   num,
@@ -145,7 +145,7 @@ export function vectorPanel(ctx, opt) {
       }
       ${csv('CSV')}
     </div>
-    <p>${opt.ple ? tr('Sixteen 128-value rows join end to end. The model uses this vector to update four residual streams.') : stage === 0 ? tr('The token ID selects a row of the embedding table. The same ID always starts with the same vector, before context changes it.') : stage === FINAL ? tr('A learned gate mixes four residual streams into this vector. A dot product with each output row produces the next-token scores.') : stage % 2 ? tr('This is the 2,048-value input to attention after the four residual streams have been normalized and mixed.') : tr('After the attention update, a second mixer produces this input for the router and all nine active experts.')}</p>
+    <p>${opt.ple ? tr('Sixteen 128-value rows join end to end. The model uses this vector to update four residual streams.') : stage === 0 ? tr('The token ID selects a row of the embedding table. The same ID always starts with the same vector, before context changes it.') : stage === FINAL ? tr('A learned gate mixes four residual streams into this vector. A dot product with each output row produces the next-token scores.') : stage % 2 ? tr('This is the 2,048-value input to attention after the four residual streams have been normalized and mixed.') : tr('After the attention update, a second mixer produces this input for the router and all nine active experts.')}${plain(opt.ple ? 'Sixteen groups of 128 make one list of 2,048.' : stage === 0 ? 'The same piece starts with the same list of numbers in every sentence.' : stage === FINAL ? 'The model has combined its notes and can now score possible next words.' : stage % 2 ? 'This is the information the model has before it looks back at the text.' : 'The chosen helpers all start with this same list of clues.')}</p>
     <div class="heat-header"><span class="ins-title">${tr('64 × 32 · All 2,048 values')}</span><span class="heat-tip">${tr('Point or tap to inspect')}</span></div>
     ${heatmap(vec, 64, tr('Token vector'))}
     <div class="heat-header"><label class="probe-index">${tr('Dimension')} <input id="dim" type="number" min="0" max="2047" value="${selected}"><b id="read-value"></b></label><span id="vector-legend"></span></div>
@@ -153,7 +153,7 @@ export function vectorPanel(ctx, opt) {
     <section class="sub-section"><h3>${tr('Follow dimension')} <span id="coordinate"></span> ${tr('through the model')}</h3>
       <div id="history"></div>
       <div class="axis"><span>${tr('Embedding')}</span><span>${tr('40 {0} inputs', experts ? tr('expert') : tr('attention'))}</span><span>${tr('Readout')}</span></div></section>
-    <p class="fine">${tr('Dimensions are numbered 0–2,047, from left to right in each row. Color saturates at the 98th percentile of absolute values. Numbers are rounded to half precision for replay.')}</p>
+    <p class="fine">${tr('Dimensions are numbered 0–2,047, from left to right in each row. Color saturates at the 98th percentile of absolute values. Numbers are rounded to half precision for replay.')}${plain('Numbering starts at 0. The first square is 0 and the last is 2,047.')}</p>
     <div class="sub-actions">${go('matrices', tr('Explore the weights'))}${go('math', tr('Compute a logit'))}</div>`,
     mount(root) {
       const input = root.querySelector('#dim')
@@ -199,14 +199,14 @@ export function probabilitiesPanel({ pass, frame, ex }, opt) {
   return {
     title: tr('Which token comes next?'),
     kicker: tr('Prediction after “') + text(pass.text) + '”',
-    body: `<p>${tr('The output matrix scores {0} vocabulary slots. Softmax turns these raw scores, called logits, into probabilities that sum to one.', num(VOCAB))}</p>
+    body: `<p>${tr('The output matrix scores {0} vocabulary slots. Softmax turns these raw scores, called logits, into probabilities that sum to one.', num(VOCAB))}${plain('The model turns its scores into shares that add up to 100%.')}</p>
       <div class="dialog-tools temperature">${tokenSelect(ex, frame.index)}
       <div class="choice-group"><span>${tr('Temperature')}</span><div class="segmented">${[0.5, 1, 1.5, 2].map((n, i) => `<button data-temp="${i}" aria-pressed="${temp === i}">${n.toFixed(1)}</button>`).join('')}</div></div></div>
       <div class="score-table"><div class="score-row score-header"><span>${tr('Token')}</span><span>ID</span><span>Logit</span><span>${tr('Probability')}</span></div>
       ${choices.map(([k, txt, p, l], i) => `<div class="score-row ${i === 0 ? 'best' : ''}"><strong title="${esc(parts(txt))}">${esc(parts(txt))}</strong><span>${k}</span><span>${l.toFixed(3)}</span><div><i style="--v:${p * 100}%"></i><b>${(p * 100).toFixed(2)}%</b></div></div>`).join('')}
       <div class="score-row other"><span>${tr('All other slots')}</span><div><i style="--v:${rest * 100}%"></i><b>${(rest * 100).toFixed(2)}%</b></div></div></div>
-      <p class="callout-note">${prompt ? `${tr('The prompt supplies')} <b>${text(ex.steps[frame.index + 1].text)}</b> ${tr('next. During prompt processing the model’s best guess can differ from the text it reads.')}` : last ? `${tr('The example ends here.')} <b>${text(picked)}</b> ${tr('is the model’s top guess for a further token.')}` : `${tr('Greedy decoding selects')} <b>${text(picked)}</b> ${tr('(ID {0}). This token is appended to the text and becomes the next input.', id)}`}</p>
-      <p class="fine">${tr('A lower temperature concentrates probability on high scores. Here you can change the distribution while the recorded greedy sequence stays fixed. The chart in Model view uses 1.0. The symbol ␣ represents a space.')}</p>
+      <p class="callout-note">${prompt ? `${tr('The prompt supplies')} <b>${text(ex.steps[frame.index + 1].text)}</b> ${tr('next. During prompt processing the model’s best guess can differ from the text it reads.')}` : last ? `${tr('The example ends here.')} <b>${text(picked)}</b> ${tr('is the model’s top guess for a further token.')}` : `${tr('Greedy decoding selects')} <b>${text(picked)}</b> ${tr('(ID {0}). This token is appended to the text and becomes the next input.', id)}`}${plain(prompt ? 'The next piece is already written in the input.' : last ? 'The top guess is not added to this example.' : 'The first item in the list gets added to the text.')}</p>
+      <p class="fine">${tr('A lower temperature concentrates probability on high scores. Here you can change the distribution while the recorded greedy sequence stays fixed. The chart in Model view uses 1.0. The symbol ␣ represents a space.')}${plain('Lower the temperature and the leading choice gets a bigger share of the pie.')}</p>
       <div class="sub-actions">${go('output', tr('Inspect the LM head'))}${go('math', tr('Calculate the top logit'))}</div>`,
   }
 }

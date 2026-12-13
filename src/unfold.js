@@ -50,7 +50,7 @@ function attach(point, node, pose, out) {
   out[1] = pose.y + ((point[1] - node.y) * pose.h) / node.h
   out[2] = pose.z + ((point[2] - node.z) * pose.d) / node.d
 }
-function connect(graph, focus, expanded, gain, exposure = 1) {
+function connect(graph, focus, expanded, gain, exposure = 1, lookupNode) {
   const outer = graph.mode === 'model'
   for (const w of graph.cables) {
     const { source, target, pose } = w
@@ -60,13 +60,25 @@ function connect(graph, focus, expanded, gain, exposure = 1) {
     attach(w.b, source, start, b)
     attach(w.c, target, target.pose, c)
     attach(w.d, target, target.pose, d)
+    if (source.table != null && lookupNode) {
+      const port = lookupNode.pose
+      d[0] = mix(d[0], port.x, expanded)
+      d[1] = mix(d[1], port.y - port.h / 2, expanded)
+      d[2] = mix(d[2], port.z + (w.d[2] * port.d) / target.d, expanded)
+    }
     const dx = d[0] - a[0]
     b[0] = a[0] + w.startT * dx
     c[0] = d[0] + w.endT * dx
     const touches = source === focus || target === focus
     const short = source.layer && target.layer && target.layer % 4 !== 1
     pose.gain = outer ? exposure * mix(1, touches ? (short ? 3.8 : 0.59) : 0.19, expanded) : gain
-    if (w.lookup) pose.gain *= source.table != null ? source.pose.opacity : target.pose.opacity
+    if (source.table != null) {
+      pose.gain = source.pose.opacity
+      c[1] = mix(c[1], a[1], expanded)
+    } else if (target.table != null) {
+      // At layer 1 the next layer is on the opposite side of the entire open block.
+      pose.gain = exposure * mix(1, focus.layer === 1 ? 0 : 0.55, expanded)
+    }
   }
   for (const d of graph.dots) {
     const start = (d.side === 1 && d.owner.exit) || d.owner.pose
@@ -91,7 +103,14 @@ export function arrange(model, detail, layer, open, solo) {
   for (const p of model.nodes) {
     const pose = p.pose
     if (p.table != null) {
-      pose.opacity = 1 - windowed(open, 0, 0.26)
+      const center = layer === 1 ? 11.3 : layer === 2 ? mix(-13.2, -9.7, solo) : -11.3
+      pose.x = mix(p.x, (center + p.x + 8.48) * detailSize, open)
+      const bankY = layer === 1 ? -3.15 : layer === 2 ? -4.4 : -3.8
+      pose.y = mix(p.y, bankY * detailSize, open)
+      pose.h = mix(p.h, p.h * detailSize, open)
+      pose.w = mix(p.w, p.w * detailSize, open)
+      pose.d = mix(p.d, p.d * detailSize, open)
+      pose.opacity = layer === 2 ? 1 : expose
       continue
     }
     p.exit = null
@@ -155,8 +174,9 @@ export function arrange(model, detail, layer, open, solo) {
     connect(detail, null, open, windowed(open, 0.09, 0.74))
     detail.visible = open > 0.004
   }
-  connect(model, origin, open, 1, expose)
-  model.visible = expose > 0.002 || open < 0.999
+  const lookupNode = layer === 2 && detail ? detail.byId.get('ple') : null
+  connect(model, origin, open, 1, expose, lookupNode)
+  model.visible = layer === 2 || expose > 0.002 || open < 0.999
   model.focus = origin
   return plan
 }

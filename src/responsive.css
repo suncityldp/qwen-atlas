@@ -36,6 +36,11 @@
     font-size: 37px;
   }
 }
+@media (min-width: 851px) {
+  .is-layer #inspector {
+    --spacing: clamp(9px, 5vh - 29px, 27px);
+  }
+}
 @media (max-height: 840px) and (min-width: 851px) {
   :root {
     --header: 62px;
@@ -452,7 +457,7 @@ body.focus-mode #app:not(.scale-view) .navbar {
     font-size: 18px;
   }
   .stage {
-    height: clamp(335px, 45dvh, 419px);
+    height: clamp(408px, 45dvh, 419px);
   }
   .stage-top {
     padding-top: 2px;
@@ -876,9 +881,6 @@ body.focus-mode #app:not(.scale-view) .navbar {
   .model-stats {
     font-size: 10.5px;
     gap: 6px;
-  }
-  .stage {
-    height: clamp(365px, 42dvh, 405px);
   }
   #speed {
     padding-inline: 2px;

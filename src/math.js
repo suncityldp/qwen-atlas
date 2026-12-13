@@ -1,4 +1,4 @@
-import { tr } from './i18n.js'
+import { plain, tr } from './i18n.js'
 import { icon } from './icons.js'
 import { clean, esc, matrixCrop, num, pct, projectionKeys, sparse, two } from './model.js'
 import { attachHeat, csv, download, go, heatmap, miniStat, signed, tokenSelect } from './probes.js'
@@ -35,6 +35,7 @@ export function mathPanel({ pass, frame, ex, layer }, opt) {
     output: {
       title: tr('Next-token logit'),
       input: tr('Final vector'),
+      summary: 'Pair up the numbers, multiply each pair, then add the results to get one score.',
       label: '“' + esc(clean(txt)) + '”',
       score: actual.toFixed(4),
       text: `${tr('Multiply each value of the final vector for')} <b>${esc(clean(pass.text))}</b> ${tr('by the matching weight in the output row for')} <b>${esc(clean(txt))}</b>${tr('. Add all 2,048 products to get one logit. The model does this for every row.')}`,
@@ -47,6 +48,7 @@ export function mathPanel({ pass, frame, ex, layer }, opt) {
     query: {
       title: tr('Query · L') + two(layer),
       input: tr('Attention input'),
+      summary: 'This sum gives the first clue about what to look for in the text.',
       label: tr('Query 0'),
       score: total.toFixed(4),
       text: tr(
@@ -62,6 +64,7 @@ export function mathPanel({ pass, frame, ex, layer }, opt) {
     router: {
       title: tr('Router · L') + two(layer),
       input: tr('Expert input'),
+      summary: 'This score tells us where helper 0 ranks for this piece of text.',
       label: tr('Expert #0'),
       score: info.router[0].toFixed(4),
       text: tr(
@@ -77,6 +80,7 @@ export function mathPanel({ pass, frame, ex, layer }, opt) {
     shared: {
       title: tr('Shared gate · L') + two(layer),
       input: tr('Expert input'),
+      summary: 'A value near 1 lets almost the whole answer through. Near 0, very little gets through.',
       label: tr('Gate'),
       score: pct(info.shared),
       text: `${tr('The shared expert has one gate. Apply sigmoid to the dot product to get a fraction between 0 and 1. Here sigmoid({0}) ≈', signed(total, 4))} <b>${pct(1 / (1 + Math.exp(-total)))}</b>.`,
@@ -104,7 +108,7 @@ export function mathPanel({ pass, frame, ex, layer }, opt) {
           .join('')}
       </select></label>${csv('CSV')}</div>
     <div class="equation"><span>${spec.input}<b>2,048</b></span>×<span>${tr('Row {0}', num(number))}<b>2,048</b></span>→<span>${spec.label}<b>${spec.score}</b></span></div>
-    <p>${spec.text}</p>
+    <p>${spec.text}${plain(spec.summary)}</p>
     <div class="heat-header"><span class="ins-title">${tr('All 2,048 products')}</span><button class="inline-button" data-do="largest">${tr('Largest term {0}', icon('Crosshair', 14))}</button></div>
     ${heatmap(terms, 64, tr('Dot product terms'))}
     <div class="math-probe" id="expression"></div>
@@ -120,7 +124,7 @@ export function mathPanel({ pass, frame, ex, layer }, opt) {
       <input type="range" min="0" max="2047" step="1" aria-label="${tr('Include products through this index')}" id="sum-scrub">
     </div>
     <div class="stat-grid">${miniStat(tr('Positive sum'), signed(positive, 3), 'var(--teal)')}${miniStat(tr('Negative sum'), signed(negative, 3), 'var(--violet)')}${miniStat(tr('Replayed sum'), total.toFixed(4))}${spec.reference}</div>
-    <p class="fine">${tr('Run the sum or drag along the curve to accumulate products in coordinate order. Inputs and weights are stored as 16-bit floats. {0}', spec.note)}</p>
+    <p class="fine">${tr('Run the sum or drag along the curve to accumulate products in coordinate order. Inputs and weights are stored as 16-bit floats. {0}', spec.note)}${plain('Drag to the right to see each new term raise or lower the total.')}</p>
     <div class="sub-actions">${go(isHead ? 'probs' : kind === 'query' ? 'attention' : 'experts', isHead ? tr('See the probabilities') : kind === 'query' ? tr('See the attention data') : tr('Inspect routing'))}${go('flow', tr('Trace matrix flow'))}</div>`,
     mount(root) {
       const slider = root.querySelector('#sum-scrub')

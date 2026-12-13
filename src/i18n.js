@@ -3,6 +3,11 @@ import translations from './zh.json' with { type: 'json' }
 const preference = 'qwen-atlas.language'
 let zh = false
 
+// Only authored explanations belong here. Recorded text is rendered separately.
+export function plain(message) {
+  return `<span class="plain-note"><span>${tr('In simple terms')}</span> ${tr(message)}</span>`
+}
+
 export function tr(message, ...values) {
   const pattern = zh ? (translations[message] ?? message) : message
   return values.length ? pattern.replace(/\{(\d+)\}/g, (_, index) => values[index]) : pattern

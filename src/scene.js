@@ -250,18 +250,19 @@ export class SceneView {
       this.plan = arrange(this.model, this.detail, this.focus, this.open, this.solo)
       this.el.dataset.unfold = this.open.toFixed(4)
       this.el.dataset.layer = this.focus
-      this.el.dataset.context = this.model.visible ? 'all' : 'single'
+      this.el.dataset.context = this.solo === 1 && this.open === 1 ? 'single' : 'all'
       this.layoutDirty = false
       this.cameraDirty = this.dirty = true
     }
     if (!this.reduce) this.time += dt * (playing ? speed : 0.34)
     // At rest, replay the short lookup slowly. During playback it ends at the layer 2 input.
     if (playing) this.lookupClock = this.lookupProgress
-    else if (!this.reduce && this.mode === 'model') this.lookupClock = (this.lookupClock + dt / 3.6) % 1
+    else if (!this.reduce && (this.mode === 'model' || this.focus === 2))
+      this.lookupClock = (this.lookupClock + dt / 3.6) % 1
     if (!this.dirty && (this.reduce || now - this.lastDraw < (this.lowPower ? 66 : playing ? 15 : 32))) return
     if (this.cameraDirty) this.updateCamera()
-    const lookup = this.reduce ? 1 : this.lookupClock
-    if (this.mode === 'model') this.labels.lookup(lookup)
+    const lookup = this.reduce || (this.mode === 'layer' && this.focus !== 2) ? 1 : this.lookupClock
+    this.labels.lookup(lookup)
     this.renderer.draw(this.camera, {
       lookup,
       time: this.time,
