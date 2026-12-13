@@ -1,3 +1,4 @@
+import { tr } from './i18n.js'
 import { icon } from './icons.js'
 import {
   num,
@@ -17,7 +18,7 @@ import {
 export const signed = (n, d = 5) => (n < 0 ? '−' : '+') + Math.abs(n).toFixed(d)
 const option = (value, label, on) => `<option value="${value}" ${on ? 'selected' : ''}>${label}</option>`
 const text = t => esc(clean(t))
-export const tokenSelect = (ex, index) => `<label class="select-label">Token
+export const tokenSelect = (ex, index) => `<label class="select-label">${tr('Token')}
   <select data-select="token">${ex.steps.map((step, i) => option(i, two(i + 1) + ' · ' + text(step.text), index === i)).join('')}</select></label>`
 export const miniStat = (title, value, color = '') =>
   `<div class="stat"><span>${title}</span><strong style="color:${color}">${value}</strong></div>`
@@ -49,7 +50,7 @@ export function heatmap(data, cols, label, id = 'heat') {
   const sorted = Array.from(data, Math.abs).sort((a, b) => a - b)
   const clip = sorted[Math.floor(0.98 * sorted.length)] || sorted.at(-1) || 1
   return `<div class="heat-wrap" style="--cols:${cols};--rows:${rows}">
-    <canvas id="${id}" tabindex="0" role="slider" aria-valuemin="0" aria-valuemax="${data.length - 1}" aria-valuenow="0" aria-label="${label}. Arrow keys change the selected cell." data-clip="${clip}" data-cols="${cols}"></canvas>
+    <canvas id="${id}" tabindex="0" role="slider" aria-valuemin="0" aria-valuemax="${data.length - 1}" aria-valuenow="0" aria-label="${tr('{0}. Arrow keys change the selected cell.', label)}" data-clip="${clip}" data-cols="${cols}"></canvas>
     <span class="heat-focus"></span></div>`
 }
 export function attachHeat(panel, data, selected, onPick, id = 'heat') {
@@ -116,10 +117,10 @@ function historyChart(pass, dim, stage, experts) {
         (i === 0 && stage === 0) ||
         (i === 41 && stage === FINAL) ||
         (stage !== FINAL && stage > 0 && i === Math.ceil(stage / 2))
-      return `<rect x="${i * 10 + 1}" y="${v >= 0 ? 34 - y : 36}" width="8" height="${Math.max(0.6, y)}" rx="1.4" fill="${v >= 0 ? '#5be9d6' : '#ad96ff'}" opacity="${focus ? 1 : 0.62}" ${focus ? 'stroke="white"' : ''}><title>${i === 0 ? 'Embedding' : i === 41 ? 'Readout' : 'Layer ' + i} · ${signed(v)}</title></rect>`
+      return `<rect x="${i * 10 + 1}" y="${v >= 0 ? 34 - y : 36}" width="8" height="${Math.max(0.6, y)}" rx="1.4" fill="${v >= 0 ? '#5be9d6' : '#ad96ff'}" opacity="${focus ? 1 : 0.62}" ${focus ? 'stroke="white"' : ''}><title>${i === 0 ? tr('Embedding') : i === 41 ? tr('Readout') : tr('Layer') + ' ' + i} · ${signed(v)}</title></rect>`
     })
     .join('')
-  return `<svg class="history" viewBox="0 0 420 70" preserveAspectRatio="none" role="img" aria-label="Dimension ${dim} at the embedding, 40 ${experts ? 'expert' : 'attention'} inputs and final readout"><path d="M0 35H420" stroke="#39475c"/>${marks}</svg>`
+  return `<svg class="history" viewBox="0 0 420 70" preserveAspectRatio="none" role="img" aria-label="${tr('Dimension {0} at the embedding, 40 {1} inputs and final readout', dim, experts ? tr('expert') : tr('attention'))}"><path d="M0 35H420" stroke="#39475c"/>${marks}</svg>`
 }
 
 export function vectorPanel(ctx, opt) {
@@ -131,29 +132,29 @@ export function vectorPanel(ctx, opt) {
   const norm = Math.sqrt(vec.reduce((a, b) => a + b * b, 0))
   const selected = opt.dim ?? 0
   return {
-    title: 'Inside the token vector',
+    title: tr('Inside the token vector'),
     kicker: text(pass.text) + '  /  ID ' + pass.id,
     body: `<div class="dialog-tools">
       ${tokenSelect(ex, index)}
       ${
         opt.ple
-          ? '<strong>Combined n-gram lookup</strong>'
-          : `<label class="select-label">Stage
+          ? `<strong>${tr('Combined n-gram lookup')}</strong>`
+          : `<label class="select-label">${tr('Stage')}
         <select data-select="stage">${Array.from({ length: STAGES }, (_, i) => option(i, stageName(i), stage === i)).join('')}</select></label>
-      <div class="button-pair"><button class="square" data-do="earlier" aria-label="Previous operation" ${!stage ? 'disabled' : ''}>${icon('ChevronLeft')}</button><button class="square" data-do="later" aria-label="Next operation" ${stage === FINAL ? 'disabled' : ''}>${icon('ChevronRight')}</button></div>`
+      <div class="button-pair"><button class="square" data-do="earlier" aria-label="${tr('Previous operation')}" ${!stage ? 'disabled' : ''}>${icon('ChevronLeft')}</button><button class="square" data-do="later" aria-label="${tr('Next operation')}" ${stage === FINAL ? 'disabled' : ''}>${icon('ChevronRight')}</button></div>`
       }
       ${csv('CSV')}
     </div>
-    <p>${opt.ple ? 'Sixteen 128-value rows join end to end. The model uses this vector to update four residual streams.' : stage === 0 ? 'The token ID selects a row of the embedding table. The same ID always starts with the same vector, before context changes it.' : stage === FINAL ? 'A learned gate mixes four residual streams into this vector. A dot product with each output row produces the next-token scores.' : stage % 2 ? 'This is the 2,048-value input to attention after the four residual streams have been normalized and mixed.' : 'After the attention update, a second mixer produces this input for the router and all nine active experts.'}</p>
-    <div class="heat-header"><span class="ins-title">64 × 32 · All 2,048 values</span><span class="heat-tip">Point or tap to inspect</span></div>
-    ${heatmap(vec, 64, 'Token vector')}
-    <div class="heat-header"><label class="probe-index">Dimension <input id="dim" type="number" min="0" max="2047" value="${selected}"><b id="read-value"></b></label><span id="vector-legend"></span></div>
-    <div class="stat-grid">${miniStat('Minimum', signed(Math.min(...vec), 4), 'var(--violet)')}${miniStat('Mean', signed(mean, 5))}${miniStat('Maximum', signed(Math.max(...vec), 4), 'var(--teal)')}${miniStat('L₂ norm', norm.toFixed(4))}</div>
-    <section class="sub-section"><h3>Follow dimension <span id="coordinate"></span> through the model</h3>
+    <p>${opt.ple ? tr('Sixteen 128-value rows join end to end. The model uses this vector to update four residual streams.') : stage === 0 ? tr('The token ID selects a row of the embedding table. The same ID always starts with the same vector, before context changes it.') : stage === FINAL ? tr('A learned gate mixes four residual streams into this vector. A dot product with each output row produces the next-token scores.') : stage % 2 ? tr('This is the 2,048-value input to attention after the four residual streams have been normalized and mixed.') : tr('After the attention update, a second mixer produces this input for the router and all nine active experts.')}</p>
+    <div class="heat-header"><span class="ins-title">${tr('64 × 32 · All 2,048 values')}</span><span class="heat-tip">${tr('Point or tap to inspect')}</span></div>
+    ${heatmap(vec, 64, tr('Token vector'))}
+    <div class="heat-header"><label class="probe-index">${tr('Dimension')} <input id="dim" type="number" min="0" max="2047" value="${selected}"><b id="read-value"></b></label><span id="vector-legend"></span></div>
+    <div class="stat-grid">${miniStat(tr('Minimum'), signed(Math.min(...vec), 4), 'var(--violet)')}${miniStat(tr('Mean'), signed(mean, 5))}${miniStat(tr('Maximum'), signed(Math.max(...vec), 4), 'var(--teal)')}${miniStat(tr('L₂ norm'), norm.toFixed(4))}</div>
+    <section class="sub-section"><h3>${tr('Follow dimension')} <span id="coordinate"></span> ${tr('through the model')}</h3>
       <div id="history"></div>
-      <div class="axis"><span>Embedding</span><span>40 ${experts ? 'expert' : 'attention'} inputs</span><span>Readout</span></div></section>
-    <p class="fine">Dimensions are numbered 0–2,047, from left to right in each row. Color saturates at the 98th percentile of absolute values. Numbers are rounded to half precision for replay.</p>
-    <div class="sub-actions">${go('matrices', 'Explore the weights')}${go('math', 'Compute a logit')}</div>`,
+      <div class="axis"><span>${tr('Embedding')}</span><span>${tr('40 {0} inputs', experts ? tr('expert') : tr('attention'))}</span><span>${tr('Readout')}</span></div></section>
+    <p class="fine">${tr('Dimensions are numbered 0–2,047, from left to right in each row. Color saturates at the 98th percentile of absolute values. Numbers are rounded to half precision for replay.')}</p>
+    <div class="sub-actions">${go('matrices', tr('Explore the weights'))}${go('math', tr('Compute a logit'))}</div>`,
     mount(root) {
       const input = root.querySelector('#dim')
       const pick = attachHeat(root, vec, selected, i => {
@@ -196,16 +197,16 @@ export function probabilitiesPanel({ pass, frame, ex }, opt) {
   const prompt = frame.index < ex.count - 1
   const last = frame.index === ex.steps.length - 1
   return {
-    title: 'Which token comes next?',
-    kicker: 'Prediction after “' + text(pass.text) + '”',
-    body: `<p>The output matrix scores ${num(VOCAB)} vocabulary slots. Softmax turns these raw scores, called logits, into probabilities that sum to one.</p>
+    title: tr('Which token comes next?'),
+    kicker: tr('Prediction after “') + text(pass.text) + '”',
+    body: `<p>${tr('The output matrix scores {0} vocabulary slots. Softmax turns these raw scores, called logits, into probabilities that sum to one.', num(VOCAB))}</p>
       <div class="dialog-tools temperature">${tokenSelect(ex, frame.index)}
-      <div class="choice-group"><span>Temperature</span><div class="segmented">${[0.5, 1, 1.5, 2].map((n, i) => `<button data-temp="${i}" aria-pressed="${temp === i}">${n.toFixed(1)}</button>`).join('')}</div></div></div>
-      <div class="score-table"><div class="score-row score-header"><span>Token</span><span>ID</span><span>Logit</span><span>Probability</span></div>
+      <div class="choice-group"><span>${tr('Temperature')}</span><div class="segmented">${[0.5, 1, 1.5, 2].map((n, i) => `<button data-temp="${i}" aria-pressed="${temp === i}">${n.toFixed(1)}</button>`).join('')}</div></div></div>
+      <div class="score-table"><div class="score-row score-header"><span>${tr('Token')}</span><span>ID</span><span>Logit</span><span>${tr('Probability')}</span></div>
       ${choices.map(([k, txt, p, l], i) => `<div class="score-row ${i === 0 ? 'best' : ''}"><strong title="${esc(parts(txt))}">${esc(parts(txt))}</strong><span>${k}</span><span>${l.toFixed(3)}</span><div><i style="--v:${p * 100}%"></i><b>${(p * 100).toFixed(2)}%</b></div></div>`).join('')}
-      <div class="score-row other"><span>All other slots</span><div><i style="--v:${rest * 100}%"></i><b>${(rest * 100).toFixed(2)}%</b></div></div></div>
-      <p class="callout-note">${prompt ? `The prompt supplies <b>${text(ex.steps[frame.index + 1].text)}</b> next. During prompt processing the model’s best guess can differ from the text it reads.` : last ? `The example ends here. <b>${text(picked)}</b> is the model’s top guess for a further token.` : `Greedy decoding selects <b>${text(picked)}</b> (ID ${id}). This token is appended to the text and becomes the next input.`}</p>
-      <p class="fine">A lower temperature concentrates probability on high scores. Here you can change the distribution while the recorded greedy sequence stays fixed. The chart in Model view uses 1.0. The symbol ␣ represents a space.</p>
-      <div class="sub-actions">${go('output', 'Inspect the LM head')}${go('math', 'Calculate the top logit')}</div>`,
+      <div class="score-row other"><span>${tr('All other slots')}</span><div><i style="--v:${rest * 100}%"></i><b>${(rest * 100).toFixed(2)}%</b></div></div></div>
+      <p class="callout-note">${prompt ? `${tr('The prompt supplies')} <b>${text(ex.steps[frame.index + 1].text)}</b> ${tr('next. During prompt processing the model’s best guess can differ from the text it reads.')}` : last ? `${tr('The example ends here.')} <b>${text(picked)}</b> ${tr('is the model’s top guess for a further token.')}` : `${tr('Greedy decoding selects')} <b>${text(picked)}</b> ${tr('(ID {0}). This token is appended to the text and becomes the next input.', id)}`}</p>
+      <p class="fine">${tr('A lower temperature concentrates probability on high scores. Here you can change the distribution while the recorded greedy sequence stays fixed. The chart in Model view uses 1.0. The symbol ␣ represents a space.')}</p>
+      <div class="sub-actions">${go('output', tr('Inspect the LM head'))}${go('math', tr('Calculate the top logit'))}</div>`,
   }
 }

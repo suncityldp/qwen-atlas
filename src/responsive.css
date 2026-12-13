@@ -446,7 +446,7 @@ body.focus-mode #app:not(.scale-view) .navbar {
     font-size: 12px;
   }
   .header-tools {
-    gap: 17px;
+    gap: 10px;
   }
   .brand {
     font-size: 18px;
@@ -843,6 +843,22 @@ body.focus-mode #app:not(.scale-view) .navbar {
   .layer-grid button {
     width: 100%;
     min-width: 28px;
+  }
+}
+@media (max-width: 420px) {
+  .header-tools .text-button span {
+    display: none;
+  }
+  .header-tools .text-button {
+    width: 28px;
+  }
+}
+@media (max-width: 355px) {
+  .brand {
+    font-size: 16px;
+  }
+  .header-tools {
+    gap: 5px;
   }
 }
 @media (max-width: 480px) {

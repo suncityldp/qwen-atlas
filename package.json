@@ -10,6 +10,7 @@
     "live": ".venv/bin/python scripts/live.py",
     "test": "node --test tests/*.test.mjs",
     "test:browser": "node tests/browser.mjs",
+    "test:language": "node tests/language.mjs",
     "test:zoom": "node tests/zoom.mjs",
     "test:fallback": "node tests/browser.mjs --fallback",
     "test:webkit": "node tests/browser.mjs --webkit",

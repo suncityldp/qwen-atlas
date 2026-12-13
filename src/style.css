@@ -260,6 +260,27 @@ h4 {
   gap: 16px;
   color: var(--sub);
 }
+#language {
+  min-width: 44px;
+  height: 30px;
+  font-size: 12px;
+  font-weight: 550;
+  color: var(--sub);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--panel);
+}
+#language:hover {
+  color: var(--teal);
+  border-color: var(--sea);
+}
+:root:lang(zh) {
+  --head: Space, Inter, 'PingFang SC', 'Microsoft YaHei', sans-serif;
+  font-family: Inter, 'PingFang SC', 'Microsoft YaHei', sans-serif;
+}
+:lang(zh) .extended {
+  white-space: normal;
+}
 .text-button {
   color: var(--sub);
   font-size: 13px;

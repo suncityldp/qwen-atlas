@@ -14,6 +14,7 @@ const errors = [],
 const filename = pathToFileURL('index.html').href
 await mkdir('artifacts', { recursive: true })
 const context = await browser.newContext({
+  locale: 'en-US',
   viewport: { width: 1366, height: 768 },
   reducedMotion: 'reduce',
   offline: true,

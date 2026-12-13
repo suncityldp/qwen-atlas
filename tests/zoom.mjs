@@ -21,6 +21,7 @@ mkdirSync('artifacts', { recursive: true })
 let current
 async function launch(width, height, mobile = false, reduce = false) {
   const context = await browser.newContext({
+    locale: 'en-US',
     viewport: { width, height },
     hasTouch: mobile,
     isMobile: mobile,

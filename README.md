@@ -1,5 +1,11 @@
 # Neural Atlas
 
+**[中文演示](https://suncityldp.github.io/qwen-atlas/?lang=zh) · [English demo](https://suncityldp.github.io/qwen-atlas/?lang=en) · [上游项目 / Upstream](https://github.com/SashaSaw/qwen-atlas)**
+
+点击右上角的「中文」或「EN」即可切换语言，当前视角和播放进度会保留。首次打开时，页面跟随浏览器语言，之后记住你的选择。下载根目录的 `index.html` 即可离线使用。示例原文和模型输出保持原样，便于逐个词元核对推理数据。
+
+Use **中文** or **EN** in the top right to switch languages without losing your place. The viewer remembers your choice. The recorded prompts and outputs stay in their original language.
+
 Explore [Qwen4-35B-A3B](https://huggingface.co/Qwen/Qwen4-35B-A3B) one token at a time. Rotate a Three.js model of all 40 decoder layers, open a layer and trace its matrix operations, then watch a selected word become the next input.
 
 **Open [index.html](index.html) in a current browser.** This single file includes the visualizer, fonts, shaders, four recordings, weight samples and licenses. It runs offline from disk. You can share just that file. The optional Python recorder needs a separate local checkpoint.

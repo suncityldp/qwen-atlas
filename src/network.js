@@ -1,3 +1,4 @@
+import { tr } from './i18n.js'
 import { N, sparse, matrixCrop, clean, two, expertSamples } from './model.js'
 
 // The diagram uses the same scene description in WebGL and in the low-power
@@ -310,28 +311,32 @@ export function makeNetwork(mode, layer = 1) {
 export function titleFor(id, pass, layer) {
   if (id.startsWith('layer-'))
     return (
-      'Layer ' + two(+id.slice(6)) + ' · ' + (sparse(+id.slice(6)) ? 'Sparse attention' : 'Gated DeltaNet')
+      tr('Layer') +
+      ' ' +
+      two(+id.slice(6)) +
+      ' · ' +
+      (sparse(+id.slice(6)) ? tr('Sparse attention') : 'Gated DeltaNet')
     )
-  if (id.startsWith('expert-')) return 'Expert ' + pass.layers[layer - 1].ids[+id.slice(7)]
+  if (id.startsWith('expert-')) return tr('Expert') + ' ' + pass.layers[layer - 1].ids[+id.slice(7)]
   const qsa = sparse(layer)
   return {
-    token: 'Input token · ' + clean(pass.text),
-    next: 'Top prediction · ' + clean(pass.choices[0][1]),
-    stack: 'Explore the decoder',
-    embed: 'Token embedding',
-    output: 'Language model head',
-    mix: 'Four residual streams',
-    'projection-0': qsa ? 'Query and gate' : 'Query, key and value',
-    ple: 'N-gram lookup',
-    'projection-3': 'Output gate',
-    'projection-1': qsa ? 'Key projection' : 'Decay rate',
-    'projection-2': qsa ? 'Value projection' : 'Update strength',
-    memory: qsa ? 'Sparse attention' : 'Recurrent memory',
-    attnOut: 'Attention output',
-    moeMix: 'Expert input',
-    router: 'Expert router',
-    shared: 'Shared expert',
-    collect: 'Weighted sum',
+    token: tr('Input token ·') + ' ' + clean(pass.text),
+    next: tr('Top prediction ·') + ' ' + clean(pass.choices[0][1]),
+    stack: tr('Explore the decoder'),
+    embed: tr('Token embedding'),
+    output: tr('Language model head'),
+    mix: tr('Four residual streams'),
+    'projection-0': qsa ? tr('Query and gate') : tr('Query, key and value'),
+    ple: tr('N-gram lookup'),
+    'projection-3': tr('Output gate'),
+    'projection-1': qsa ? tr('Key projection') : tr('Decay rate'),
+    'projection-2': qsa ? tr('Value projection') : tr('Update strength'),
+    memory: qsa ? tr('Sparse attention') : tr('Recurrent memory'),
+    attnOut: tr('Attention output'),
+    moeMix: tr('Expert input'),
+    router: tr('Expert router'),
+    shared: tr('Shared expert'),
+    collect: tr('Weighted sum'),
   }[id]
 }
 

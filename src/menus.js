@@ -1,3 +1,4 @@
+import { tr } from './i18n.js'
 import { liveKey } from './recordings.js'
 import { icon } from './icons.js'
 import { examples, esc, NAMES, two, N, A, sparse, FINAL, STAGES } from './model.js'
@@ -43,54 +44,54 @@ export function attachMenus({ state, playing, read, choose, seek, record, join }
       body = ''
     switch (btn.dataset.popup) {
       case 'examples':
-        title = 'Recorded prompts'
+        title = tr('Recorded prompts')
         body = Object.entries(examples)
           .map(([key, ex]) =>
             option(
               key,
               esc(ex.prompt),
               state.example === key,
-              NAMES[key] + ' · ' + ex.steps.length + ' tokens',
+              tr(NAMES[key]) + ' · ' + ex.steps.length + ' ' + tr('tokens'),
             ),
           )
           .join('')
-        body += `<button class="record-link" data-val="local-record">${liveKey() ? 'Record a prompt' : 'Local recordings'} ${icon(liveKey() ? 'Activity' : 'FileText', 15)}</button>`
+        body += `<button class="record-link" data-val="local-record">${liveKey() ? tr('Record a prompt') : tr('Local recordings')} ${icon(liveKey() ? 'Activity' : 'FileText', 15)}</button>`
         break
       case 'speeds':
-        title = 'Playback speed'
+        title = tr('Playback speed')
         body = speeds.map(n => option(n, n + '×', n === state.speed)).join('')
         break
       case 'steps':
-        title = 'Step by'
+        title = tr('Step by')
         body = Object.keys(units)
           .map(key =>
             option(
               key,
-              units[key],
+              tr(units[key]),
               key === state.step,
               {
-                token: 'Move to the next token',
-                word: 'Group pieces between spaces',
-                layer: 'Visit each decoder layer',
-                operation: 'Separate attention and experts',
+                token: tr('Move to the next token'),
+                word: tr('Group pieces between spaces'),
+                layer: tr('Visit each decoder layer'),
+                operation: tr('Separate attention and experts'),
               }[key],
             ),
           )
           .join('')
         break
       case 'layers':
-        title = 'Jump to a stage'
-        body = option(0, 'Token embedding', frame.stage === 0)
+        title = tr('Jump to a stage')
+        body = option(0, tr('Token embedding'), frame.stage === 0)
         body +=
           '<div class="layer-grid">' +
           Array.from(
             { length: N },
             (_, i) =>
-              `<button data-val="${A(i + 1)}" aria-label="Layer ${i + 1}" class="${sparse(i + 1) ? 'sparse ' : ''}${frame.stage > 0 && frame.stage < FINAL && frame.layer === i + 1 ? 'active' : ''}">${two(i + 1)}</button>`,
+              `<button data-val="${A(i + 1)}" aria-label="${tr('Layer {0}', i + 1)}" class="${sparse(i + 1) ? 'sparse ' : ''}${frame.stage > 0 && frame.stage < FINAL && frame.layer === i + 1 ? 'active' : ''}">${two(i + 1)}</button>`,
           ).join('') +
           '</div>'
-        body += '<div class="layer-key"><span>Gated DeltaNet</span><span>Sparse attention</span></div>'
-        body += option(FINAL, 'Final readout', frame.stage === FINAL)
+        body += `<div class="layer-key"><span>Gated DeltaNet</span><span>${tr('Sparse attention')}</span></div>`
+        body += option(FINAL, tr('Final readout'), frame.stage === FINAL)
         break
     }
     el.innerHTML = `<span class="eyebrow">${title}</span>${body}`
@@ -111,15 +112,7 @@ export function attachMenus({ state, playing, read, choose, seek, record, join }
     } else if (type === 'steps') {
       state.step = val
       if (val === 'word') join()
-      document.querySelector('#unit-name').textContent = units[val]
-      for (const [key, label] of [
-        ['back', 'Previous'],
-        ['next', 'Next'],
-      ]) {
-        const step = document.querySelector('[data-action="' + key + '"]')
-        step.setAttribute('aria-label', label + ' ' + val)
-        step.title = label + ' ' + val + (key === 'back' ? ' (←)' : ' (→)')
-      }
+      reflectStep()
     } else if (type === 'examples') {
       if (val === 'local-record') {
         close(true)
@@ -153,5 +146,17 @@ export function attachMenus({ state, playing, read, choose, seek, record, join }
   })
   window.addEventListener('resize', place)
   window.addEventListener('scroll', place, { passive: true })
-  return { open, close }
+  function reflectStep() {
+    document.querySelector('#unit-name').textContent = tr(units[state.step])
+    for (const [key, direction] of [
+      ['back', 'Previous'],
+      ['next', 'Next'],
+    ]) {
+      const step = document.querySelector('[data-action="' + key + '"]')
+      const label = tr(direction + ' ' + state.step)
+      step.setAttribute('aria-label', label)
+      step.title = label + (key === 'back' ? ' (←)' : ' (→)')
+    }
+  }
+  return { open, close, reflectStep }
 }

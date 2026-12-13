@@ -1,3 +1,4 @@
+import { tr } from './i18n.js'
 import { icon } from './icons.js'
 import {
   num,
@@ -129,61 +130,74 @@ const catalog = {
 }
 
 export function describe(key) {
-  if (catalog[key]) return catalog[key]
+  if (catalog[key]) return catalog[key].map(message => tr(message))
   if (key.startsWith('ple.ple_embedding')) {
     const i = Number(key.split('.').at(-1))
     return [
-      (i < 8 ? 'Bigram' : 'Trigram') + ' table ' + two((i % 8) + 1),
-      'A hash of the current and preceding token IDs selects a single 128-value row in this table. The 16 lookups concatenate into one 2,048-value vector.',
+      (i < 8 ? tr('Bigram') : tr('Trigram')) + ' ' + tr('table') + ' ' + two((i % 8) + 1),
+      tr(
+        'A hash of the current and preceding token IDs selects a single 128-value row in this table. The 16 lookups concatenate into one 2,048-value vector.',
+      ),
     ]
   }
   if (key.includes('hyper_connection')) {
     const final = key.startsWith('hyper_connection_mixer')
-    const pre = final ? 'Readout' : key.startsWith('attn_') ? 'Attention mixer' : 'Expert mixer'
+    const pre = final ? tr('Readout') : key.startsWith('attn_') ? tr('Attention mixer') : tr('Expert mixer')
     if (key.endsWith('hc_norm'))
       return [
-        pre + ' · RMS scale',
-        'Each stream is normalized independently, then scaled by its own 2,048 learned values.',
+        pre + ' ' + tr('· RMS scale'),
+        tr('Each stream is normalized independently, then scaled by its own 2,048 learned values.'),
       ]
     if (key.endsWith('weight_down'))
       return [
-        pre + ' · compress',
+        pre + ' ' + tr('· compress'),
         final
-          ? 'Compress the four normalized streams to 256 features for the last readout. No injection factors are needed after this point.'
-          : 'Compress four normalized streams to 256 features for the mixer. The MLX format combines four additional rows here for the residual injection factors.',
+          ? tr(
+              'Compress the four normalized streams to 256 features for the last readout. No injection factors are needed after this point.',
+            )
+          : tr(
+              'Compress four normalized streams to 256 features for the mixer. The MLX format combines four additional rows here for the residual injection factors.',
+            ),
       ]
     return [
-      pre + ' · expand',
-      'A 256-dimensional bottleneck feeds 8,192 individual sigmoid gates. Multiply each stream coordinate by its gate and average the four streams.',
+      pre + ' ' + tr('· expand'),
+      tr(
+        'A 256-dimensional bottleneck feeds 8,192 individual sigmoid gates. Multiply each stream coordinate by its gate and average the four streams.',
+      ),
     ]
   }
-  const type = key.includes('switch_mlp') ? 'Routed' : 'Shared'
+  const type = key.includes('switch_mlp') ? tr('Routed') : tr('Shared')
   const projection = key.split('.').at(-1)
-  const title = { gate_proj: 'gate', up_proj: 'up', down_proj: 'down' }[projection]
+  const title = { gate_proj: tr('gate'), up_proj: tr('up'), down_proj: tr('down') }[projection]
   const meaning = {
-    gate_proj:
+    gate_proj: tr(
       'A learned projection makes 512 gates. SiLU transforms them before multiplying the up projection element by element.',
-    up_proj:
+    ),
+    up_proj: tr(
       'A parallel projection of the same input gives 512 features. The gate projection controls which of them pass through.',
-    down_proj:
+    ),
+    down_proj: tr(
       'Map the 512 gated values back to 2,048. The result is scaled by the expert’s routing weight or shared gate.',
+    ),
   }[projection]
-  return [type + ' expert · ' + title, meaning]
+  return [type + ' ' + tr('expert ·') + ' ' + title, meaning]
 }
 
 function groups(layer) {
   const layers = Object.entries(shapes.common)
   const names = obj => Object.keys(obj)
   const entries = {
-    'Input and output': names(shapes.bookends),
-    'Residual mixers': layers.filter(([k]) => k.includes('hyper_connection')).map(([k]) => k),
-    [sparse(layer) ? 'Sparse attention' : 'Gated DeltaNet']: names(
+    [tr('Input and output')]: names(shapes.bookends),
+    [tr('Residual mixers')]: layers.filter(([k]) => k.includes('hyper_connection')).map(([k]) => k),
+    [sparse(layer) ? tr('Sparse attention') : 'Gated DeltaNet']: names(
       sparse(layer) ? shapes.sparse : shapes.delta,
     ),
-    'Mixture of experts': layers.filter(([k]) => k.startsWith('mlp.')).map(([k]) => k),
+    [tr('Mixture of experts')]: layers.filter(([k]) => k.startsWith('mlp.')).map(([k]) => k),
   }
   if (layer === 2)
-    entries['N-gram lookup'] = names(shapes.ple).sort((a, b) => a.localeCompare(b, 'en', { numeric: true }))
+    entries[tr('N-gram lookup')] = names(shapes.ple).sort((a, b) =>
+      a.localeCompare(b, 'en', { numeric: true }),
+    )
   return entries
 }
 export function matrixPanel({ pass, layer }, opt) {
@@ -207,7 +221,7 @@ export function matrixPanel({ pass, layer }, opt) {
   const size = product(shape)
   const isRouted = key.includes('switch_mlp')
   const vector = shape.length === 1
-  const id = vector ? 'Learned vector' : isRouted ? 'Expert bank' : 'Weight matrix'
+  const id = vector ? tr('Learned vector') : isRouted ? tr('Expert bank') : tr('Weight matrix')
   const embed = key === 'embed_tokens',
     output = key === 'lm_head'
   const one = embed || output || key.startsWith('hyper_connection_mixer')
@@ -230,12 +244,12 @@ export function matrixPanel({ pass, layer }, opt) {
             ? 'residual'
             : 'attention'
   const jump = {
-    embedVector: 'Read the token vector',
-    math: 'Multiply a full row',
-    experts: 'See the expert weights',
-    ple: 'Read the n-grams',
-    residual: 'Inspect four streams',
-    attention: 'See the attention data',
+    embedVector: tr('Read the token vector'),
+    math: tr('Multiply a full row'),
+    experts: tr('See the expert weights'),
+    ple: tr('Read the n-grams'),
+    residual: tr('Inspect four streams'),
+    attention: tr('See the attention data'),
   }
   const lookup = key.startsWith('ple.ple_embedding')
   const row = embed
@@ -247,32 +261,32 @@ export function matrixPanel({ pass, layer }, opt) {
         : null
   const preview =
     row != null
-      ? `<div class="callout-note">${embed ? 'Input ID' : output ? 'Winning row' : 'Selected row'} <b>${num(row)}</b> · ${embed ? esc(clean(pass.text)) : output ? esc(clean(pass.choices[0][1])) : '128 values'}</div>`
+      ? `<div class="callout-note">${embed ? tr('Input ID') : output ? tr('Winning row') : tr('Selected row')} <b>${num(row)}</b> · ${embed ? esc(clean(pass.text)) : output ? esc(clean(pass.choices[0][1])) : tr('128 values')}</div>`
       : ''
   const caption = vector
-    ? `<h3>${crop.values.length === size ? 'All ' + size : 'First ' + crop.values.length} values</h3>
-       <p>One learned vector, arranged in rows of ${crop.cols} for inspection. The first coordinate is zero.</p>`
-    : `<h3>${crop.rows} × ${crop.cols} sample</h3>
-       <p>${isRouted ? 'Expert 0 is a fixed sample from the bank of 256. ' : ''}Top-left corner of the learned ${key.includes('conv1d') ? 'filter bank' : 'matrix'}. ${isRouted ? 'Each expert uses ' + num(size / E) + ' weights in this projection.' : ''}</p>`
+    ? `<h3>${tr('{0} values', crop.values.length === size ? tr('All') + ' ' + size : tr('First') + ' ' + crop.values.length)}</h3>
+       <p>${tr('One learned vector, arranged in rows of {0} for inspection. The first coordinate is zero.', crop.cols)}</p>`
+    : `<h3>${tr('{0} × {1} sample', crop.rows, crop.cols)}</h3>
+       <p>${tr('{0}Top-left corner of the learned {1}. {2}', isRouted ? tr('Expert 0 is a fixed sample from the bank of 256.') + ' ' : '', key.includes('conv1d') ? tr('filter bank') : tr('matrix'), isRouted ? tr('Each expert uses') + ' ' + num(size / E) + ' ' + tr('weights in this projection.') : '')}</p>`
   return {
     title: name,
-    kicker: one ? 'Model weights' : 'Layer ' + two(layer) + '  /  ' + id,
-    body: `<div class="dialog-tools matrix-tools">${layerChooser(layer)}<label class="select-label">Tensor<select data-select="matrix">${options}</select></label></div>
+    kicker: one ? tr('Model weights') : tr('Layer') + ' ' + two(layer) + '  /  ' + id,
+    body: `<div class="dialog-tools matrix-tools">${layerChooser(layer)}<label class="select-label">${tr('Tensor')}<select data-select="matrix">${options}</select></label></div>
       <code class="tensor-path">${path}${key.endsWith('A_log') || key.endsWith('dt_bias') ? '' : '.weight'}</code>
       <p>${explanation}</p>
       <div class="stat-grid matrix-stats">
-        ${miniStat('Shape', shape.map(num).join(' × '), 'var(--teal)')}
-        ${miniStat('Parameters', num(size))}
-        ${miniStat('BF16 size', bytes(size * 2))}
+        ${miniStat(tr('Shape'), shape.map(num).join(' × '), 'var(--teal)')}
+        ${miniStat(tr('Parameters'), num(size))}
+        ${miniStat(tr('BF16 size'), bytes(size * 2))}
       </div>
       ${preview}
-      <div class="matrix-sample"><div>${heatmap(crop.values, crop.cols, 'Weight sample')}</div><div class="sample-copy">
+      <div class="matrix-sample"><div>${heatmap(crop.values, crop.cols, tr('Weight sample'))}</div><div class="sample-copy">
         ${caption}
         <div class="sample-value" id="matrix-value"></div>
         <div id="matrix-legend"></div>
-        <span class="note">Point or tap to read a weight</span></div></div>
-      <p class="fine">${shape.length >= 2 ? 'Projection shapes use output rows × input columns. Embeddings use table rows × vector width. ' : ''}The samples come from the local 4-bit conversion, with some tensors retained in BF16. Storage above assumes two bytes per parameter.</p>
-      <div class="sub-actions">${math ? `<button class="inline-button" data-product="${math}">Multiply row 0 ${icon('ArrowRight', 15)}</button>` : ''}${go('flow', 'Trace matrix flow')}${go(follow, jump[follow])}${output ? go('probs', 'Top predictions') : ''}</div>`,
+        <span class="note">${tr('Point or tap to read a weight')}</span></div></div>
+      <p class="fine">${tr('{0}The samples come from the local 4-bit conversion, with some tensors retained in BF16. Storage above assumes two bytes per parameter.', shape.length >= 2 ? tr('Projection shapes use output rows × input columns. Embeddings use table rows × vector width.') + ' ' : '')}</p>
+      <div class="sub-actions">${math ? `<button class="inline-button" data-product="${math}">${tr('Multiply row 0 {0}', icon('ArrowRight', 15))}</button>` : ''}${go('flow', tr('Trace matrix flow'))}${go(follow, jump[follow])}${output ? go('probs', tr('Top predictions')) : ''}</div>`,
     mount(root) {
       attachHeat(root, crop.values, clamp(opt.cell ?? 0, 0, crop.values.length - 1), i => {
         opt.cell = i

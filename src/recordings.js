@@ -1,3 +1,4 @@
+import { tr } from './i18n.js'
 import { icon } from './icons.js'
 import { esc, installRecording, examples } from './model.js'
 
@@ -13,7 +14,7 @@ async function run(prompt, tokens, status, signal) {
     body: JSON.stringify({ prompt, tokens }),
     signal,
   })
-  if (!response.ok) throw new Error('The local recorder is unavailable. Reload the page and try again.')
+  if (!response.ok) throw new Error(tr('The local recorder is unavailable. Reload the page and try again.'))
   const reader = response.body.pipeThrough(new TextDecoderStream()).getReader()
   let buffer = ''
   for (;;) {
@@ -26,42 +27,42 @@ async function run(prompt, tokens, status, signal) {
       const event = JSON.parse(line)
       if (event.error) throw new Error(event.error)
       if (event.recording) return event.recording
-      status.textContent = `Recording the forward pass · ${event.done} of ${event.total} tokens`
+      status.textContent = tr('Recording the forward pass · {0} of {1} tokens', event.done, event.total)
     }
   }
-  throw new Error('The connection closed before recording finished.')
+  throw new Error(tr('The connection closed before recording finished.'))
 }
 
 export function recordingPanel() {
   const local = !!liveKey()
   const ctrl = new AbortController()
   return {
-    title: local ? 'Record your own prompt' : 'Local recordings',
-    kicker: 'Qwen4 · 4-bit',
+    title: local ? tr('Record your own prompt') : tr('Local recordings'),
+    kicker: tr('Qwen4 · 4-bit'),
     body: `${
       local
-        ? `<p>Run a short completion on this computer’s Qwen4 model. Use a plain text prefix of up to 32 tokens. The recorder uses greedy decoding and saves the same measurements as the built-in examples.</p>
+        ? `<p>${tr('Run a short completion on this computer’s Qwen4 model. Use a plain text prefix of up to 32 tokens. The recorder uses greedy decoding and saves the same measurements as the built-in examples.')}</p>
       <form id="capture">
-        <label for="prefix">Prompt</label>
+        <label for="prefix">${tr('Prompt')}</label>
         <textarea id="prefix" rows="3" maxlength="320" required placeholder="A rainbow appears when"></textarea>
         <div class="dialog-tools">
-          <label class="select-label">New tokens<select id="length">${[1, 2, 4, 6, 8, 12, 16].map(n => `<option ${n === 6 ? 'selected' : ''}>${n}</option>`).join('')}</select></label>
-          <button class="wide-action" type="submit">${icon('Activity', 16)}Record & play</button>
+          <label class="select-label">${tr('New tokens')}<select id="length">${[1, 2, 4, 6, 8, 12, 16].map(n => `<option ${n === 6 ? 'selected' : ''}>${n}</option>`).join('')}</select></label>
+          <button class="wide-action" type="submit">${tr('{0}Record & play', icon('Activity', 16))}</button>
         </div>
       </form>`
-        : `<p>Open a <b>.qwen.json</b> recording from the Neural Atlas repository. The file stays on this device. It replaces the custom example for this session only.</p>`
+        : `<p>${tr('Open a')} <b>.qwen.json</b> ${tr('recording from the Neural Atlas repository. The file stays on this device. It replaces the custom example for this session only.')}</p>`
     }
       <div id="record-status" role="status"></div>
       <div class="record-tools">
-        <button class="outline-button" id="import-record">${icon('FileText', 16)}Open recording</button>
+        <button class="outline-button" id="import-record">${tr('{0}Open recording', icon('FileText', 16))}</button>
         <input type="file" accept=".json,application/json" hidden id="record-file">
-        ${examples.custom ? `<button class="outline-button" id="export-record">${icon('Download', 16)}Save recording</button>` : ''}
+        ${examples.custom ? `<button class="outline-button" id="export-record">${tr('{0}Save recording', icon('Download', 16))}</button>` : ''}
       </div>
-      ${examples.custom ? `<p class="fine">Custom example · ${esc(examples.custom.prompt)}</p>` : ''}
+      ${examples.custom ? `<p class="fine">${tr('Custom example · {0}', esc(examples.custom.prompt))}</p>` : ''}
       ${
         local
-          ? '<p class="fine">Closing this dialog cancels a running recording. The prompt goes only to the local Python process. Save your recording here before closing the page.</p>'
-          : `<details><summary>How can I record a new prompt?</summary><p>The standalone viewer replays traces without loading the weights. With the repository and a local copy of the MLX 4-bit checkpoint, start the optional recorder using <code>npm run live</code>. Open its local address and choose Example → Record a prompt. See the repository README for setup.</p></details>`
+          ? `<p class="fine">${tr('Closing this dialog cancels a running recording. The prompt goes only to the local Python process. Save your recording here before closing the page.')}</p>`
+          : `<details><summary>${tr('How can I record a new prompt?')}</summary><p>${tr('The standalone viewer replays traces without loading the weights. With the repository and a local copy of the MLX 4-bit checkpoint, start the optional recorder using')} <code>npm run live</code>${tr('. Open its local address and choose Example → Record a prompt. See the repository README for setup.')}</p></details>`
       }`,
     mount(root, onReady) {
       const status = root.querySelector('#record-status')
@@ -89,14 +90,16 @@ export function recordingPanel() {
         const chosen = file.files[0]
         if (!chosen) return
         busy(true)
-        report('Checking the recording…')
+        report(tr('Checking the recording…'))
         try {
-          if (chosen.size > 30e6) throw new Error('This file exceeds the recording size limit of 30 MB.')
+          if (chosen.size > 30e6) throw new Error(tr('This file exceeds the recording size limit of 30 MB.'))
           const value = JSON.parse(await chosen.text())
           accept(value)
         } catch (err) {
           report(
-            err instanceof SyntaxError ? 'Choose a valid Neural Atlas .qwen.json recording.' : err.message,
+            err instanceof SyntaxError
+              ? tr('Choose a valid Neural Atlas .qwen.json recording.')
+              : err.message,
             true,
           )
           file.value = ''
@@ -119,8 +122,8 @@ export function recordingPanel() {
         form.onsubmit = async e => {
           e.preventDefault()
           const prompt = root.querySelector('#prefix').value
-          if (!prompt.trim()) return report('Enter a prompt first.', true)
-          report('Preparing local inference…')
+          if (!prompt.trim()) return report(tr('Enter a prompt first.'), true)
+          report(tr('Preparing local inference…'))
           busy(true)
           try {
             const recorded = await run(prompt, +root.querySelector('#length').value, status, ctrl.signal)

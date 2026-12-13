@@ -1,3 +1,4 @@
+import { tr } from './i18n.js'
 import { num, esc, pct, clean, clamp } from './model.js'
 import { colorValue } from './probes.js'
 
@@ -21,7 +22,7 @@ export function wave(values, bars = 116) {
       down = clamp(negative[i] / peak, 0, 1) * 47
     lines += `<rect x="${x}" y="${49 - up}" width="2" height="${up}" rx=".9" fill="#59e9d9" opacity="${0.54 + up / 100}"/><rect x="${x}" y="51" width="2" height="${down}" rx=".9" fill="#a28bff" opacity="${0.54 + down / 100}"/>`
   }
-  return `<svg viewBox="0 0 ${bars * 3} 100" preserveAspectRatio="none" aria-label="Signed vector peaks across ${num(values.length)} dimensions" role="img"><path d="M0,50 H${bars * 3}" stroke="#354054"/>${lines}</svg>`
+  return `<svg viewBox="0 0 ${bars * 3} 100" preserveAspectRatio="none" aria-label="${tr('Signed vector peaks across {0} dimensions', num(values.length))}" role="img"><path d="M0,50 H${bars * 3}" stroke="#354054"/>${lines}</svg>`
 }
 
 const ramp = Array.from({ length: 511 }, (_, i) => colorValue(i - 255, 255))

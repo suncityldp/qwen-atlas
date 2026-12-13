@@ -1,3 +1,4 @@
+import { tr } from './i18n.js'
 import { inflateSync } from 'fflate'
 import config from '../data/config.json' with { type: 'json' }
 import shapes from '../data/shapes.json' with { type: 'json' }
@@ -23,7 +24,7 @@ export const NAMES = {
   custom: 'Local recording',
 }
 export const sparse = layer => model.layer_types[layer - 1] === 'full_attention'
-export const layerName = layer => (sparse(layer) ? 'Sparse attention' : 'Gated DeltaNet')
+export const layerName = layer => (sparse(layer) ? tr('Sparse attention') : 'Gated DeltaNet')
 export const num = n => n.toLocaleString('en-US')
 export const short = (n, precision = 2) => {
   for (const [d, unit] of [
@@ -116,7 +117,7 @@ export function readPass(key, index, values = binary(key), source = examples[key
     ple = next(D),
     winningRow = next(D)
   const end = source.steps[index + 1]?.offset ?? values.length
-  if (offset !== end) throw new Error('Invalid recording length for ' + key)
+  if (offset !== end) throw new Error(tr('Invalid recording length for') + ' ' + key)
   return { ...step, index, embed, layers, output, ple, winningRow }
 }
 
@@ -187,10 +188,13 @@ export function vectorFor(pass, stage) {
   return stage % 2 ? layer.attention : layer.moe
 }
 export function stageName(stage) {
-  if (!stage) return 'Token embedding'
-  if (stage === FINAL) return 'Final readout'
+  if (!stage) return tr('Token embedding')
+  if (stage === FINAL) return tr('Final readout')
   return (
-    'L' + two(Math.ceil(stage / 2)) + ' · ' + (stage % 2 ? layerName(Math.ceil(stage / 2)) : 'Expert input')
+    'L' +
+    two(Math.ceil(stage / 2)) +
+    ' · ' +
+    (stage % 2 ? layerName(Math.ceil(stage / 2)) : tr('Expert input'))
   )
 }
 export const product = dims => dims.reduce((a, b) => a * b, 1)
@@ -238,7 +242,7 @@ export { shapes }
 // previous recording. No imported field is ever interpreted as code.
 export function installRecording(data) {
   const invalid = () => {
-    throw new Error('Choose a compatible Neural Atlas .qwen.json recording.')
+    throw new Error(tr('Choose a compatible Neural Atlas .qwen.json recording.'))
   }
   const integer = (x, max) => Number.isInteger(x) && x >= 0 && x < max
   const string = (s, max) => typeof s === 'string' && s.length <= max

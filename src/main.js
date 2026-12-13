@@ -1,3 +1,4 @@
+import { setupLanguage, tr } from './i18n.js'
 import { scaleView } from './scale.js'
 import { fillIcons, icon } from './icons.js'
 import { SceneView } from './scene.js'
@@ -29,6 +30,16 @@ import { layerInspector } from './inspect.js'
 
 const $ = s => document.querySelector(s)
 const $$ = s => [...document.querySelectorAll(s)]
+setupLanguage(() => {
+  menus.reflectStep()
+  reflectPlayback()
+  reflectFormat()
+  fullscreenState()
+  scene.clearHover()
+  scene.labels.translate(pass)
+  if (state.view === 'scale') renderScale()
+  update(true)
+})
 fillIcons()
 const state = {
   example: 'fox',
@@ -62,27 +73,27 @@ const inspector = $('#inspector')
 
 function tokenInspector() {
   const context = frame.index < trace().count
-  return `<div class="ins-head"><h2>${icon('ScanSearch', 19)}Token inspector</h2>
-    <button data-action="panel" class="square" aria-label="Hide inspector" title="Hide inspector">${icon('PanelRightClose', 17)}</button></div>
+  return `<div class="ins-head"><h2>${tr('{0}Token inspector', icon('ScanSearch', 19))}</h2>
+    <button data-action="panel" class="square" aria-label="${tr('Hide inspector')}" title="${tr('Hide inspector')}">${icon('PanelRightClose', 17)}</button></div>
     <div class="ins-block">
-      <div class="ins-line"><span class="eyebrow">Current token</span><span class="note">${context ? 'Prompt' : 'Generated'}</span></div>
+      <div class="ins-line"><span class="eyebrow">${tr('Current token')}</span><span class="note">${context ? tr('Prompt') : tr('Generated')}</span></div>
       <div class="current-row"><strong class="focus-token ${clean(pass.text).length > 9 ? 'long' : ''}" title="${esc(parts(pass.text))}">${esc(clean(pass.text))}</strong><span class="token-meta">ID ${pass.id}</span></div>
-      <button class="vector-preview" data-action="vector" aria-label="Explore all 2,048 vector dimensions">
-        <span class="ins-line"><span class="ins-title">Token vector</span><span class="mini-link">2,048 dims ${icon('Maximize2', 13)}</span></span>
-        <span class="wave">${state.grid ? '<canvas width="64" height="32" role="img" aria-label="64 by 32 signed activation grid"></canvas>' : wave(vectorFor(pass, frame.stage))}</span>
+      <button class="vector-preview" data-action="vector" aria-label="${tr('Explore all 2,048 vector dimensions')}">
+        <span class="ins-line"><span class="ins-title">${tr('Token vector')}</span><span class="mini-link">${tr('2,048 dims {0}', icon('Maximize2', 13))}</span></span>
+        <span class="wave">${state.grid ? `<canvas width="64" height="32" role="img" aria-label="${tr('64 by 32 signed activation grid')}"></canvas>` : wave(vectorFor(pass, frame.stage))}</span>
       </button>
       <div class="vec-legend">
-        <span><i class="key"></i>Positive</span><span><i class="key negative"></i>Negative</span>
-        <button data-action="grid" aria-pressed="${state.grid}" aria-label="Show all 2,048 values as a grid" title="${state.grid ? 'Switch to signed peaks' : 'Switch to the full 64 × 32 vector'}">
-          ${state.grid ? icon('AudioLines', 14) + 'Peaks' : icon('Grid2x2', 13) + 'Grid'}
+        <span><i class="key"></i>${tr('Positive')}</span><span><i class="key negative"></i>${tr('Negative')}</span>
+        <button data-action="grid" aria-pressed="${state.grid}" aria-label="${tr('Show all 2,048 values as a grid')}" title="${state.grid ? tr('Switch to signed peaks') : tr('Switch to the full 64 × 32 vector')}">
+          ${state.grid ? icon('AudioLines', 14) + tr('Peaks') : icon('Grid2x2', 13) + tr('Grid')}
         </button>
       </div>
     </div>
     <div class="ins-block">
-      <div class="ins-line"><span class="ins-title">Next token probabilities</span>
-      <button class="ins-row ins-action" data-action="probs" aria-label="Inspect the top 10 probabilities" title="Top 10 probabilities">${icon('ArrowUpRight', 16)}</button></div>
+      <div class="ins-line"><span class="ins-title">${tr('Next token probabilities')}</span>
+      <button class="ins-row ins-action" data-action="probs" aria-label="${tr('Inspect the top 10 probabilities')}" title="${tr('Top 10 probabilities')}">${icon('ArrowUpRight', 16)}</button></div>
       <div class="predictions">${chanceRows(pass.choices.slice(0, 4))}</div>
-      <div class="ins-bottom">${icon('Lightbulb', 15)}<span>${frame.index < trace().count - 1 ? 'The next token comes from the prompt.' : frame.index === trace().steps.length - 1 ? 'Recording complete. Scores preview a possible continuation.' : 'Greedy decoding picks the top score.'}</span></div>
+      <div class="ins-bottom">${icon('Lightbulb', 15)}<span>${frame.index < trace().count - 1 ? tr('The next token comes from the prompt.') : frame.index === trace().steps.length - 1 ? tr('Recording complete. Scores preview a possible continuation.') : tr('Greedy decoding picks the top score.')}</span></div>
     </div>`
 }
 
@@ -146,10 +157,10 @@ function update(force = false) {
   if (newStage) {
     scrub.setAttribute(
       'aria-valuetext',
-      `Token ${frame.index + 1}, ${clean(pass.text)}, ${stageName(frame.stage)}`,
+      tr('Token {0}, {1}, {2}', frame.index + 1, clean(pass.text), stageName(frame.stage)),
     )
     const ended = state.tick >= maxTick(ex)
-    $('#now-text').textContent = ended ? 'Example complete' : stageName(frame.stage)
+    $('#now-text').textContent = ended ? tr('Example complete') : stageName(frame.stage)
     if (!state.playing) reflectPlayback()
     $('#now-dot').style.background = ['var(--teal)', 'var(--sky)', 'var(--violet)', 'var(--gold)'][
       ['embed', 'attention', 'moe', 'output'].indexOf(frame.kind)
@@ -176,9 +187,9 @@ function update(force = false) {
           if (text)
             text.innerHTML =
               (frame.kind === 'moe'
-                ? 'Experts'
+                ? tr('Experts')
                 : frame.kind === 'attention'
-                  ? 'Attention'
+                  ? tr('Attention')
                   : stageName(frame.stage)) +
               ' · 2,048 ' +
               icon('Maximize2', 12)
@@ -187,9 +198,9 @@ function update(force = false) {
           drawGrid(inspector.querySelector('.wave canvas'), vectorFor(pass, frame.stage))
       }
     }
-    $('#layer-name').textContent = `Layer ${two(state.cursor)} · ${layerName(state.cursor)}`
+    $('#layer-name').textContent = tr('Layer {0} · {1}', two(state.cursor), layerName(state.cursor))
     $('#layer-stats').innerHTML =
-      `<span>16 ${sparse(state.cursor) ? 'query' : 'QK'}<span class="layer-extra"> heads</span> · ${sparse(state.cursor) ? '2 KV' : '32 V'}<span class="layer-extra"> heads</span></span><i></i><span>8 <span class="layer-extra">routed </span>experts + 1 shared</span>`
+      `<span>16 ${sparse(state.cursor) ? tr('query') : 'QK'}<span class="layer-extra"> ${tr('heads')}</span> · ${sparse(state.cursor) ? '2 KV' : '32 V'}<span class="layer-extra"> ${tr('heads')}</span></span><i></i><span>8 <span class="layer-extra">${tr('routed')} </span>${tr('experts + 1 shared')}</span>`
     $('[data-action=back]').disabled = state.tick <= 0
     $('[data-action=next]').disabled = state.tick >= maxTick(ex)
     scene.dirty = true
@@ -213,10 +224,11 @@ function update(force = false) {
 function reflectPlayback() {
   const label = state.playing ? 'Pause' : state.tick >= maxTick(trace()) ? 'Replay' : 'Play'
   const node = $('.play')
-  if (node.getAttribute('aria-label') === label) return
+  if (node.dataset.playback === tr(label)) return
+  node.dataset.playback = tr(label)
   node.innerHTML = icon(label === 'Replay' ? 'RefreshCw' : label, 20)
-  node.setAttribute('aria-label', label)
-  node.title = label + ' (Space)'
+  node.setAttribute('aria-label', tr(label))
+  node.title = tr(label) + ' ' + tr('(Space)')
 }
 function playing(flag) {
   state.playing = flag
@@ -320,11 +332,16 @@ function changeView(view) {
 }
 
 const renderScale = scaleView($('#parameters'), { read, seek, navigate: changeView, open: dialog.open })
+function reflectFormat() {
+  const format = $('[data-action=format]')
+  format.title = state.plain ? tr('Show individual tokens') : tr('Show joined text')
+  format.setAttribute('aria-label', format.title)
+}
 function fullscreenState() {
   const full = !!document.fullscreenElement || document.body.classList.contains('focus-mode')
   const btn = $('[data-action=fullscreen]')
-  btn.title = full ? 'Exit full screen (F)' : 'Full screen (F)'
-  btn.setAttribute('aria-label', full ? 'Exit full screen' : 'Full screen')
+  btn.title = full ? tr('Exit full screen (F)') : tr('Full screen (F)')
+  btn.setAttribute('aria-label', full ? tr('Exit full screen') : tr('Full screen'))
   btn.innerHTML = icon(full ? 'Minimize' : 'Maximize', 17)
   scene.resize()
 }
@@ -368,8 +385,7 @@ function act(action) {
       state.plain = !state.plain
       const format = $('[data-action=format]')
       format.innerHTML = icon(state.plain ? 'Braces' : 'Type', 16)
-      format.title = state.plain ? 'Show individual tokens' : 'Show joined text'
-      format.setAttribute('aria-label', format.title)
+      reflectFormat()
       format.setAttribute('aria-pressed', state.plain)
       updateSentence()
       break

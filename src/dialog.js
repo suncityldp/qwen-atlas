@@ -1,3 +1,4 @@
+import { tr } from './i18n.js'
 import { recordingPanel } from './recordings.js'
 import { icon } from './icons.js'
 import { A, M, STAGES, FINAL } from './model.js'
@@ -57,9 +58,9 @@ export function makeDialog({ scene, playing, seek, read, navigate, choose }) {
     el.className = 'dialog-' + route
     el.innerHTML = `<div class="dialog-shell">
       <div class="dialog-top">
-        ${history.length ? `<button class="square back-page" data-do="back" aria-label="Back">${icon('ArrowLeft', 18)}</button>` : ''}
+        ${history.length ? `<button class="square back-page" data-do="back" aria-label="${tr('Back')}">${icon('ArrowLeft', 18)}</button>` : ''}
         <div><span class="eyebrow">${page.kicker}</span><h2 id="dialog-title">${page.title}</h2></div>
-        <button data-do="close" class="square close" aria-label="Close" title="Close (Esc)" autofocus>${icon('X', 20)}</button>
+        <button data-do="close" class="square close" aria-label="${tr('Close')}" title="${tr('Close (Esc)')}" autofocus>${icon('X', 20)}</button>
       </div>
       <div class="dialog-body">${page.body}</div></div>`
     page.mount?.(el, () => {

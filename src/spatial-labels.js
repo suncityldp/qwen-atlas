@@ -1,15 +1,20 @@
+import { tr } from './i18n.js'
 import { Vector3 } from 'three'
 import { clamp, clean, count, layerName, N, num, pct, short, sparse, two } from './model.js'
 import { mix, windowed } from './unfold.js'
 import { titleFor } from './network.js'
 import { icon } from './icons.js'
 
+function callout(item) {
+  return `${item.token ? '' : '<i></i>'}${tr(item.title)}${item.subtitle ? ' <b>' + item.subtitle + '</b>' : ''}`
+}
+
 function labelButton(item) {
   const btn = document.createElement('button')
   btn.className = 'annotation ' + (item.side > 0 ? 'above' : 'below') + (item.token ? ' word' : '')
   btn.style.setProperty('--tint', item.color)
   btn.dataset.part = item.id || item.target.id
-  btn.innerHTML = `<span class="callout">${item.token ? '' : '<i></i>'}${item.title}${item.subtitle ? ' <b>' + item.subtitle + '</b>' : ''}</span>${item.token ? '<strong></strong>' : ''}<span class="leader"></span>`
+  btn.innerHTML = `<span class="callout">${callout(item)}</span>${item.token ? '<strong></strong>' : ''}<span class="leader"></span>`
   return btn
 }
 
@@ -48,12 +53,25 @@ export class Labels {
         this.el.append(item.element)
       }
   }
+  translate(pass) {
+    for (const graph of [this.model, ...this.view.variants.values()]) {
+      for (const item of graph.labels) {
+        if (item === this.stack) continue
+        item.element.querySelector('.callout').innerHTML = callout(item)
+      }
+    }
+    for (const { element } of this.banks) delete element.dataset.part
+    delete this.stack.element.dataset.active
+    this.token(pass)
+    this.mark(this.view.current)
+    this.view.invalidateLayout()
+  }
   token(pass) {
     for (const label of this.model.labels) {
       if (!label.token) continue
       const t = label.token === 'input' ? pass.text : pass.choices[0][1]
       label.element.querySelector('strong').textContent = clean(t)
-      label.element.setAttribute('aria-label', label.title + ' ' + clean(t))
+      label.element.setAttribute('aria-label', tr(label.title) + ' ' + clean(t))
     }
   }
   mark(layer) {
@@ -63,8 +81,8 @@ export class Labels {
     this.active = layer ? this.model.byId.get('layer-' + layer) : null
     btn.style.setProperty('--tint', this.active?.color ?? '#a999ff')
     btn.querySelector('.callout').innerHTML = layer
-      ? `<i></i> Layer ${two(layer)} <b>/ 40</b>`
-      : '<i></i>Decoder <b>× 40</b>'
+      ? `<i></i> ${tr('Layer {0}', two(layer))} <b>/ 40</b>`
+      : `<i></i>${tr('Decoder')} <b>× 40</b>`
     this.view.cameraDirty = true
   }
   avoid(card) {
@@ -161,7 +179,10 @@ export class Labels {
       if (el.dataset.part !== 'layer-' + neighbor) {
         el.dataset.part = 'layer-' + neighbor
         el.querySelector('.callout').innerHTML = icon('Layers', 13) + slug
-        el.setAttribute('aria-label', `${start === end ? 'Layer' : 'Layers'} ${slug}. Open layer ${neighbor}`)
+        el.setAttribute(
+          'aria-label',
+          tr('{0} {1}. Open layer {2}', start === end ? tr('Layer') : tr('Layers'), slug, neighbor),
+        )
       }
       const center = (a.x + b.x) / 2,
         radius = Math.max(a.h, b.h) * 0.5
@@ -184,10 +205,14 @@ export function explain(id, pass, layer, example) {
     const weights = count('common') + count(sparse(n) ? 'sparse' : 'delta') + (n === 2 ? count('ple') : 0)
     let body
     if (n === 1)
-      body = `Starts a running memory of the text. It updates that memory with ${token} and passes the result to the next layer.`
+      body = tr(
+        'Starts a running memory of the text. It updates that memory with {0} and passes the result to the next layer.',
+        token,
+      )
     else if (n === 2)
-      body =
-        'Looks up pairs and triples of recent tokens, then adds those short phrase patterns to the running memory.'
+      body = tr(
+        'Looks up pairs and triples of recent tokens, then adds those short phrase patterns to the running memory.',
+      )
     else if (sparse(n)) {
       const seen = pass.index + 1
       const head = info.memory.subarray(0, seen)
@@ -195,24 +220,38 @@ export function explain(id, pass, layer, example) {
       const lead = example?.steps[best]?.text
       body =
         seen === 1
-          ? 'Looks back at individual tokens. At the start of the text it can only read the first token.'
-          : `Reads ${seen} tokens, including ${token}. The first attention head focuses most on ${lead == null ? 'position ' + (best + 1) : '“' + nameOf(lead) + '”'} (${pct(head[best])}).`
+          ? tr('Looks back at individual tokens. At the start of the text it can only read the first token.')
+          : tr(
+              'Reads {0} tokens, including {1}. The first attention head focuses most on {2} ({3}).',
+              seen,
+              token,
+              lead == null ? tr('position') + ' ' + (best + 1) : '“' + nameOf(lead) + '”',
+              pct(head[best]),
+            )
       if (n === 40)
-        body =
-          'Makes the final check of earlier tokens. After its experts update the result, the output head scores possible next tokens.'
+        body = tr(
+          'Makes the final check of earlier tokens. After its experts update the result, the output head scores possible next tokens.',
+        )
     } else {
       const retention = info.memory.subarray(0, 32).reduce((sum, gate) => sum + gate, 0) / 32
       body =
         pass.index === 0
-          ? `Starts a running memory for ${token}. Each of the 32 heads writes its own summary for later tokens.`
-          : `Updates a running memory for ${token}. On average, its 32 heads keep ${pct(retention)} of their previous state before writing.`
+          ? tr(
+              'Starts a running memory for {0}. Each of the 32 heads writes its own summary for later tokens.',
+              token,
+            )
+          : tr(
+              'Updates a running memory for {0}. On average, its 32 heads keep {1} of their previous state before writing.',
+              token,
+              pct(retention),
+            )
     }
     return {
-      eyebrow: 'Layer ' + two(n) + ' / 40',
-      meta: short(weights) + ' weights',
-      title: n === 2 ? 'Gated DeltaNet + n-grams' : layerName(n),
+      eyebrow: tr('Layer') + ' ' + two(n) + ' / 40',
+      meta: short(weights) + ' ' + tr('weights'),
+      title: n === 2 ? tr('Gated DeltaNet + n-grams') : layerName(n),
       body,
-      stat: `8 experts chosen · #${info.ids[0]} leads at ${pct(info.scores[0])}`,
+      stat: tr('8 experts chosen · #{0} leads at {1}', info.ids[0], pct(info.scores[0])),
       weights,
     }
   }
@@ -221,106 +260,135 @@ export function explain(id, pass, layer, example) {
     const shared = id === 'shared'
     const rank = Number(id.slice(7))
     return {
-      eyebrow: 'Layer ' + two(layer),
-      meta: '3.15M weights',
-      title: shared ? 'Shared expert' : titleFor(id, pass, layer),
+      eyebrow: tr('Layer') + ' ' + two(layer),
+      meta: tr('3.15M weights'),
+      title: shared ? tr('Shared expert') : titleFor(id, pass, layer),
       body: shared
-        ? 'This network runs for every token. Its own gate decides how much of the result to add.'
-        : `One of eight small networks chosen for ${token}. It expands features through two projections, then sends a weighted update back.`,
+        ? tr('This network runs for every token. Its own gate decides how much of the result to add.')
+        : tr(
+            'One of eight small networks chosen for {0}. It expands features through two projections, then sends a weighted update back.',
+            token,
+          ),
       stat: shared
-        ? 'Shared gate · ' + pct(info.shared)
-        : `Rank ${rank + 1} of 8 · ${pct(info.scores[rank])} of the routed mix`,
+        ? tr('Shared gate ·') + ' ' + pct(info.shared)
+        : tr('Rank {0} of 8 · {1} of the routed mix', rank + 1, pct(info.scores[rank])),
     }
   }
   const qsa = sparse(layer)
   const descriptions = {
     token: [
-      `The text is split into small pieces. This piece, ${token}, has its own number in the vocabulary.`,
-      'Token ID ' + num(pass.id),
+      tr(
+        'The text is split into small pieces. This piece, {0}, has its own number in the vocabulary.',
+        token,
+      ),
+      tr('Token ID') + ' ' + num(pass.id),
     ],
     next: [
-      `The model gives ${token} a possible continuation. The highest score belongs to “${nameOf(pass.choices[0][1])}”.`,
-      'Probability · ' + pct(pass.choices[0][2]),
+      tr(
+        'The model gives {0} a possible continuation. The highest score belongs to “{1}”.',
+        token,
+        nameOf(pass.choices[0][1]),
+      ),
+      tr('Probability ·') + ' ' + pct(pass.choices[0][2]),
     ],
     embed: [
-      'Finds the row for this token and turns it into a list of numbers. These are the starting values for the four streams.',
-      '1 token ID → 2,048 numbers',
+      tr(
+        'Finds the row for this token and turns it into a list of numbers. These are the starting values for the four streams.',
+      ),
+      tr('1 token ID → 2,048 numbers'),
     ],
     output: [
-      'Compares the final vector with every vocabulary row to score possible next tokens.',
-      '2,048 numbers → 248,320 scores',
+      tr('Compares the final vector with every vocabulary row to score possible next tokens.'),
+      tr('2,048 numbers → 248,320 scores'),
     ],
     stack: [
-      'Each layer reads the context, asks a few small networks for updates and passes the result onward. Zoom in on a sheet to open it.',
-      '30 memory layers · 10 attention layers',
+      tr(
+        'Each layer reads the context, asks a few small networks for updates and passes the result onward. Zoom in on a sheet to open it.',
+      ),
+      tr('30 memory layers · 10 attention layers'),
     ],
     mix: [
-      'Four copies of the token’s running state travel through the model. A gate blends them into one input for attention.',
-      '4 streams → 2,048 numbers',
+      tr(
+        'Four copies of the token’s running state travel through the model. A gate blends them into one input for attention.',
+      ),
+      tr('4 streams → 2,048 numbers'),
     ],
     ple: [
-      'Checks the last two and three token IDs together so common patterns can contribute to this layer.',
-      '16 rows × 128 numbers',
+      tr('Checks the last two and three token IDs together so common patterns can contribute to this layer.'),
+      tr('16 rows × 128 numbers'),
     ],
     'projection-0': qsa
       ? [
-          'Builds questions about what earlier tokens matter and gates that control how much of each answer passes through.',
-          '16 queries and 16 output gates',
+          tr(
+            'Builds questions about what earlier tokens matter and gates that control how much of each answer passes through.',
+          ),
+          tr('16 queries and 16 output gates'),
         ]
       : [
-          'Prepares what to look for, how to find it and the information to write into memory.',
-          '16 queries · 16 keys · 32 values',
+          tr('Prepares what to look for, how to find it and the information to write into memory.'),
+          tr('16 queries · 16 keys · 32 values'),
         ],
     'projection-1': qsa
-      ? ['Gives this position a searchable key so future tokens can find it.', '2 keys × 256 numbers']
+      ? [tr('Gives this position a searchable key so future tokens can find it.'), tr('2 keys × 256 numbers')]
       : [
-          'Controls how much of the existing memory each head keeps before writing new information.',
-          '32 retention gates',
+          tr('Controls how much of the existing memory each head keeps before writing new information.'),
+          tr('32 retention gates'),
         ],
     'projection-2': qsa
-      ? ['Stores information from this token for later positions to read.', '2 values × 256 numbers']
+      ? [tr('Stores information from this token for later positions to read.'), tr('2 values × 256 numbers')]
       : [
-          'Controls how strongly each head corrects its memory when the new value differs from its prediction.',
-          '32 update gates',
+          tr(
+            'Controls how strongly each head corrects its memory when the new value differs from its prediction.',
+          ),
+          tr('32 update gates'),
         ],
     'projection-3': [
-      'Lets the model choose which parts of the memory readout to pass on.',
-      '4,096 output gates',
+      tr('Lets the model choose which parts of the memory readout to pass on.'),
+      tr('4,096 output gates'),
     ],
     memory: qsa
       ? [
-          'Compares questions with cached keys, then blends the matching values. Each head can focus on different tokens.',
-          `16 heads · ${pass.index + 1} visible positions`,
+          tr(
+            'Compares questions with cached keys, then blends the matching values. Each head can focus on different tokens.',
+          ),
+          tr('16 heads · {0} visible positions', pass.index + 1),
         ]
       : [
-          'Reads and updates a compact memory. The memory stays the same size even as more words arrive.',
-          '32 memory matrices · 128 × 128 each',
+          tr('Reads and updates a compact memory. The memory stays the same size even as more words arrive.'),
+          tr('32 memory matrices · 128 × 128 each'),
         ],
     attnOut: [
-      'Combines the heads and brings their answer back to the width used by the residual streams.',
-      '4,096 → 2,048 numbers',
+      tr('Combines the heads and brings their answer back to the width used by the residual streams.'),
+      tr('4,096 → 2,048 numbers'),
     ],
     moeMix: [
-      'Blends the four streams again after attention. The result goes to the router and the active experts.',
-      '4 streams → 2,048 numbers',
+      tr(
+        'Blends the four streams again after attention. The result goes to the router and the active experts.',
+      ),
+      tr('4 streams → 2,048 numbers'),
     ],
     router: [
-      `Scores 256 small networks for ${token}. The top eight share the work, while one shared expert always runs.`,
-      `Expert #${info.ids[0]} leads at ${pct(info.scores[0])}`,
+      tr(
+        'Scores 256 small networks for {0}. The top eight share the work, while one shared expert always runs.',
+        token,
+      ),
+      tr('Expert #{0} leads at {1}', info.ids[0], pct(info.scores[0])),
     ],
     collect: [
-      'Adds together the eight weighted answers and the shared expert’s answer. Each stream gets its own scaled copy.',
-      layer === N ? 'Next · Final readout' : 'Next · Layer ' + two(layer + 1),
+      tr(
+        'Adds together the eight weighted answers and the shared expert’s answer. Each stream gets its own scaled copy.',
+      ),
+      layer === N ? tr('Next · Final readout') : tr('Next · Layer') + ' ' + two(layer + 1),
     ],
   }
-  const [body, stat] = descriptions[id] || ['Choose this operation to inspect it.', '']
+  const [body, stat] = descriptions[id] || [tr('Choose this operation to inspect it.'), '']
   return {
     title: titleFor(id, pass, layer),
     body,
     stat,
     eyebrow: ['next', 'token', 'output', 'embed', 'stack'].includes(id)
-      ? 'Model view'
-      : 'Layer ' + two(layer),
+      ? tr('Model view')
+      : tr('Layer') + ' ' + two(layer),
     meta: '',
   }
 }

@@ -1,0 +1,72 @@
+import assert from 'node:assert/strict'
+import { pathToFileURL } from 'node:url'
+import { chromium } from 'playwright'
+
+const browser = await chromium.launch({ args: ['--disable-webgl'] })
+try {
+  const page = await browser.newPage({ locale: 'zh-CN', reducedMotion: 'reduce', offline: true })
+  const errors = []
+  page.on('pageerror', error => errors.push(error.message))
+  page.setDefaultTimeout(6000)
+  const file = pathToFileURL('index.html').href
+  const text = selector => page.locator(selector).first().innerText()
+  const click = selector => page.locator(selector).first().click()
+  const toggle = () => click('#language')
+  const close = () => click('[data-do=close]')
+  await page.goto(file)
+  assert.equal(await text('.ins-head h2'), '词元检查器')
+  assert.equal(await text('.chance:first-child b'), 'jumps')
+  assert.equal(await text('.chance:first-child span'), '51.3%')
+  await click('[data-popup=steps]')
+  await click('[data-val=operation]')
+  await click('[data-action=next]')
+  await click('[data-view=layer]')
+  await click('[data-action=nextLayer]')
+  const position = await page.inputValue('#scrub')
+  await toggle()
+  assert.equal(await text('#unit-name'), 'Operation')
+  assert.match(await text('#layer-name'), /Layer 02/)
+  assert.equal(await page.inputValue('#scrub'), position)
+  assert.match(await text('.labels'), /Router/)
+  await toggle()
+  assert.equal(await text('#unit-name'), '运算')
+  assert.match(await text('#layer-name'), /第 02 层/)
+  assert.match(await text('.labels'), /路由器/)
+  assert.equal(await page.inputValue('#scrub'), position)
+  await click('[data-action=flow]')
+  assert.match(await text('#modal'), /加入局部上下文/)
+  await close()
+  await click('[data-action=guide]')
+  await click('[data-tab="2"]')
+  assert.match(await text('.glossary'), /贪心解码/)
+  await close()
+  await click('[data-view=scale]')
+  await click('[data-size=full]')
+  await toggle()
+  assert.equal(await text('.map-top h2'), '55,964,573,296')
+  assert.equal(await text('.scale-heading h1'), 'Parameter map')
+  await page.reload()
+  assert.equal(await text('.ins-head h2'), 'Token inspector')
+  await page.goto(file + '?lang=zh')
+  assert.equal(await text('.ins-head h2'), '词元检查器')
+  for (const width of [320, 375, 420, 661, 760, 860, 981, 1024, 1366]) {
+    await page.setViewportSize({ width, height: 800 })
+    for (let i = 0; i < 2; i++) {
+      await toggle()
+      assert.ok(
+        await page
+          .locator('.navbar')
+          .evaluate(
+            n =>
+              n.scrollWidth <= n.clientWidth + 1 &&
+              n.querySelector('.brand').getBoundingClientRect().height < 45,
+          ),
+        'Header overflow at ' + width + 'px, ' + (await text('#language')),
+      )
+    }
+  }
+  assert.deepEqual(errors, [])
+  console.log('Offline language switching, trace state, preference and responsive headers passed')
+} finally {
+  await browser.close()
+}
