@@ -83,7 +83,7 @@ export const dotVertex = /* glsl */ `
   attribute vec3 finish;
   attribute vec4 motion;
   attribute vec2 rangeT;
-  uniform float time, phase, playing, pScale;
+  uniform float time, phase, playing, pScale, lookup;
   varying vec4 vColor;
   varying float isHalo;
   void main() {
@@ -91,12 +91,14 @@ export const dotVertex = /* glsl */ `
     float power = color.a;
     vec3 shade = color.rgb;
     float size = motion.x;
-    if (motion.y > 0.) {
-      float t = fract(motion.z + time * motion.y);
+    if (motion.y != 0.) {
+      bool timed = motion.y < 0.;
+      float t = timed ? clamp((lookup-rangeT.x)/(rangeT.y-rangeT.x), 0., 1.) : fract(motion.z + time * motion.y);
       float u = 1. - t;
       p = u*u*u*position + 3.*u*u*t*control1 + 3.*t*t*u*control2 + t*t*t*end;
       float m = mix(rangeT.x, rangeT.y, t);
-      float flash = playing * exp(-pow(abs(m-phase)*20., 2.));
+      float flash = timed ? 1. : playing * exp(-pow(abs(m-phase)*20., 2.));
+      if (timed) power *= smoothstep(0., .1, min(t, 1.-t));
       power *= (.64 + .34*sin(t*3.14159) + .8*flash);
       size *= 1. + .45*flash;
       shade = mix(shade, finish, t);

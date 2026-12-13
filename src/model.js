@@ -147,6 +147,23 @@ export const FINAL = STAGES - 1
 export const A = layer => 2 * layer - 1
 export const M = layer => 2 * layer
 export const maxTick = example => example.steps.length * STAGES - 1
+
+// Keep a 4.6 s pass, but leave time to follow the overview's parallel lookup before layer 2.
+export function playbackTick(tick, seconds, overview) {
+  const duration = 4.6
+  if (!overview) return tick + (seconds * STAGES) / duration
+  const lookupEnd = A(2)
+  const lookupSeconds = 1.5
+  const before = lookupEnd / lookupSeconds
+  const after = (STAGES - lookupEnd) / (duration - lookupSeconds)
+  const stage = tick % STAGES
+  const elapsed = stage < lookupEnd ? stage / before : lookupSeconds + (stage - lookupEnd) / after
+  const time = elapsed + seconds
+  const local = time % duration
+  const next = local < lookupSeconds ? local * before : lookupEnd + (local - lookupSeconds) * after
+  return tick - stage + Math.floor(time / duration) * STAGES + next
+}
+
 export function position(tick, example) {
   const bounded = clamp(tick, 0, maxTick(example))
   const index = Math.floor(bounded / STAGES)

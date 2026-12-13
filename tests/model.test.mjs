@@ -10,6 +10,7 @@ import {
   decodeHalf,
   unpack,
   position,
+  playbackTick,
   advance,
   A,
   M,
@@ -32,7 +33,7 @@ import { temperatureChoices } from '../src/probes.js'
 import { describe } from '../src/matrices.js'
 import { flowSections } from '../src/flow.js'
 import { measureRow } from '../src/math.js'
-import { makeNetwork } from '../src/network.js'
+import { makeNetwork, surfaceData } from '../src/network.js'
 
 const raw = key => readFileSync(new URL('../data/' + key + '.bin', import.meta.url))
 const near = (n, target, epsilon) =>
@@ -249,11 +250,33 @@ test('word steps combine subwords and punctuation and respect prompt boundaries'
   assert.equal(advance(8 * STAGES, examples.fox, 'word', -1), 7 * STAGES)
   assert.equal(advance(0, sky, 'word', -1), 0)
 })
+test('overview looks up 16 recorded rows in parallel and routes them into layer 2', () => {
+  const graph = makeNetwork('model')
+  const tables = graph.plates.filter(p => p.table != null)
+  assert.equal(tables.length, 16)
+  const data = decodeHalf(raw('fox'))
+  for (const index of [0, 3, 4]) {
+    const pass = readPass('fox', index, data)
+    const combined = tables.flatMap(p => Array.from(surfaceData(p, pass, 1)))
+    assert.deepEqual(combined, Array.from(pass.ple))
+  }
+  for (const table of tables) {
+    const input = graph.cables.find(c => c.target === table)
+    const output = graph.cables.find(c => c.source === table)
+    assert.equal(input.source.id, 'token')
+    assert.equal(output.target.layer, 2)
+    assert.ok(input.lookup[1] < output.lookup[0] && output.lookup[1] <= 1)
+  }
+  near(playbackTick(0, 1.5, true), A(2), 1e-9)
+  near(playbackTick(0, 4.6, true), STAGES, 1e-9)
+  near(playbackTick(playbackTick(0, 4.5, true), 0.2, true), STAGES + 0.2, 1e-9)
+  near(playbackTick(0, 2.3, false), STAGES / 2, 1e-9)
+})
 test('the overview is connected and has 40 distinct decoder sheets', () => {
   const model = makeNetwork('model')
   assert.equal(model.plates.filter(p => p.layer).length, N)
   assert.equal(model.plates.filter(p => p.dense).length, 10)
-  assert.ok(model.plates.every(p => p.rows * p.cols === D))
+  assert.ok(model.plates.every(p => p.rows * p.cols === (p.table == null ? D : 128)))
   for (const mode of [model, makeNetwork('layer', 1), makeNetwork('layer', 2), makeNetwork('layer', 4)]) {
     for (const c of mode.cables)
       assert.ok([...c.a, ...c.b, ...c.c, ...c.d, c.alpha, c.t0, c.t1].every(Number.isFinite))

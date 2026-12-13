@@ -454,6 +454,11 @@ h1 {
   background: #151d2bd9;
   color: var(--tint);
 }
+.annotation[data-part='ngram'] small {
+  color: var(--sub);
+  font-size: 0.86em;
+  white-space: nowrap;
+}
 .callout {
   display: flex;
   align-items: center;

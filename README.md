@@ -12,6 +12,12 @@ Explore [Qwen4-35B-A3B](https://huggingface.co/Qwen/Qwen4-35B-A3B) one token at 
 
 ![The token fox passes through a turquoise input, forty blue and violet decoder sheets and a gold output head. The leading prediction is jumps.](docs/preview.png)
 
+## N-gram tables · N-gram 查表
+
+三维总览左下方的绿色薄片代表 8 张二元组表，蓝色薄片代表 8 张三元组表。每张薄片显示当前词元从该表读出的 128 个值。悬停可查看命中行号，点击表或标签可查看全部 16 行。暂停播放时，查表过程会慢速循环。开启「减少动态效果」可静止查看。
+
+The green sheets below the input represent eight bigram tables. The blue sheets represent eight trigram tables. Each sheet shows the 128 values retrieved from one table for the current token. Hover for its row ID or click to inspect all 16 lookups. In Model view at 1×, the first 1.5 seconds of each pass show the lookup feeding layer 2. Pausing loops the lookup slowly. Reduce motion freezes it.
+
 ## Open a layer in place
 
 Hover over any decoder sheet, or touch and hold it. The [label](docs/hover.png) points to that sheet. It shows its weight count, describes what it does and gives the leading expert’s share of the routed mix for the current token.

@@ -1,5 +1,5 @@
 import { Vector3 } from 'three'
-import { curve, textureBytes } from './gl.js'
+import { curve, textureBytes, tableLight } from './gl.js'
 
 // For machines without WebGL2 keep the same graph, 3D camera, paths and trace.
 export class CanvasRenderer {
@@ -120,8 +120,9 @@ export class CanvasRenderer {
       path.closePath()
       const lit =
         p.id === state.hover ||
+        (p.table != null && (state.hover === 'ngram' || tableLight(p, state.lookup) > 0.25)) ||
         p.layer === state.current ||
-        (!p.layer && state.current && Math.abs(p.t - state.phase) < 0.1)
+        (!p.layer && p.table == null && state.current && Math.abs(p.t - state.phase) < 0.1)
       const [[a, b], [c, d], , [e, f]] = corners
       g.save()
       g.globalAlpha = (lit ? 1 : p.opacity * 0.9) * p.pose.opacity
@@ -134,6 +135,11 @@ export class CanvasRenderer {
         b,
       )
       g.drawImage(texture, 0, 0)
+      if (p.table != null) {
+        g.globalAlpha = tableLight(p, state.lookup) * p.pose.opacity * 0.55
+        g.fillStyle = p.color
+        g.fillRect(0, 0, texture.width, texture.height)
+      }
       g.restore()
       g.globalAlpha = (lit ? 1 : p.opacity) * p.pose.opacity
       g.lineWidth = lit ? 2 : 1.1
@@ -148,6 +154,12 @@ export class CanvasRenderer {
       for (const d of graph.dots) dot(d.pose.p, d.color, d.radius / 2, d.intensity * 0.7 * d.pose.gain)
       for (const wire of graph.cables) {
         if (!wire.spark) continue
+        if (wire.lookup) {
+          const [from, to] = wire.lookup
+          const t = (state.lookup - from) / (to - from)
+          if (t > 0 && t < 1) dot(curve(wire.pose, t), wire.to, 2.4, wire.pose.gain * Math.sin(t * Math.PI))
+          continue
+        }
         const t = (wire.phase + state.time * wire.speed) % 1
         dot(curve(wire.pose, t), t < 0.5 ? wire.from : wire.to, 1.25, 0.82 * Math.min(1, wire.pose.gain))
       }

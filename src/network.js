@@ -1,5 +1,5 @@
 import { tr } from './i18n.js'
-import { N, sparse, matrixCrop, clean, two, expertSamples } from './model.js'
+import { N, sparse, matrixCrop, clean, two, expertSamples, short, stats } from './model.js'
 
 // The diagram uses the same scene description in WebGL and in the low-power
 // fallback. Sheets are in the y-z plane, with information flowing along +x.
@@ -72,7 +72,9 @@ export function makeNetwork(mode, layer = 1) {
     return [sheet.x + sign * sheet.w * 0.45, sheet.y + fy * sheet.h, sheet.z + fz * sheet.d]
   }
   function wire(source, target, a, b, c, d, from, to, alpha, speed, t0, t1, spark = true) {
-    cables.push({ source, target, a, b, c, d, from, to, alpha, speed, phase: rand(), t0, t1, spark })
+    const cable = { source, target, a, b, c, d, from, to, alpha, speed, phase: rand(), t0, t1, spark }
+    cables.push(cable)
+    return cable
   }
   // Lines are representative channels. Both endpoints are sampled on their
   // own matrix face. A few strands follow the same row for a sense of depth.
@@ -210,7 +212,61 @@ export function makeNetwork(mode, layer = 1) {
     }
     bundle(layers[N - 1], output, 262, { alpha: 0.23, from: pink, to: gold, spread: 0.44, cross: 0.62 })
     bundle(output, end, 152, { alpha: 0.27, spread: 0.28, cross: 0.9 })
-    label(start, 'Input', '', -1, { token: 'input', length: 40 })
+    // The 16 parallel lookups each return a different 128-value slice of pass.ple.
+    const second = layers[1]
+    for (let i = 0; i < 16; i++) {
+      const x = -10.55 + i * 0.245 + (i < 8 ? 0 : 0.46)
+      const y = -4.17
+      const color = i < 8 ? '#7df6a8' : '#39dbff'
+      const table = plate('ngram-' + i, x, y, 0, 1.44, 1.18, color, {
+        table: i,
+        src: 'ple',
+        rows: 16,
+        cols: 8,
+        w: 0.045,
+        t: 0.055,
+        opacity: 0.85,
+      })
+      const lane = (i % 8) / 7
+      const z = (lane - 0.5) * 0.9
+      const input = wire(
+        start,
+        table,
+        [start.x, 0, 0],
+        [start.x - 0.5, -3.8, z],
+        [x, -2.25, z],
+        [x, y + table.h / 2, z],
+        mint,
+        color,
+        0.17,
+        0,
+        0,
+        table.t,
+      )
+      input.lookup = [lane * 0.07, 0.28 + lane * 0.07]
+      const output = wire(
+        table,
+        second,
+        [x, y, -table.d / 2],
+        [x + 0.8, y, -1.2],
+        [second.x, -4.65, z],
+        [second.x, -second.h / 2, z],
+        color,
+        '#afffea',
+        0.34,
+        0,
+        table.t,
+        second.t,
+      )
+      output.lookup = [0.49 + lane * 0.08, 0.9 + lane * 0.08]
+      if (i === 7)
+        label(table, 'N-gram tables', short(stats.tables) + ' → L02', -1, {
+          id: 'ngram',
+          length: 32,
+          x: -8.48,
+        })
+    }
+    label(start, 'Input', '', 1, { token: 'input', length: 40 })
     label(embed, 'Embedding', '', 1, { length: 40 })
     label(layers[17], 'Decoder', '× 40', 1, { length: 43, color: '#a999ff', id: 'stack', x: 0 })
     label(output, 'LM head', '', 1, { length: 42 })
@@ -350,7 +406,7 @@ export function surfaceData(p, pass, layer) {
     case 'embed':
       return pass.embed
     case 'ple':
-      return pass.ple
+      return p.table == null ? pass.ple : pass.ple.subarray(p.table * 128, (p.table + 1) * 128)
     case 'output':
       return pass.output
     case 'layer':

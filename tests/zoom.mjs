@@ -61,7 +61,7 @@ async function launch(width, height, mobile = false, reduce = false) {
     const yaw = (expanded ? 0.52 : 0.5) - dx * 0.007,
       pitch = (expanded ? 0.19 : 0.265) + dy * 0.006
     const scale = fitScale(rect.width, rect.height, expanded ? 1 : 0, 0) * zoom
-    const { x, y, z } = model.byId.get('layer-' + n).pose
+    const { x, y, z } = model.byId.get(typeof n === 'number' ? 'layer-' + n : n).pose
     return [
       rect.x + rect.width / 2 + scale * (Math.cos(yaw) * x - Math.sin(yaw) * z),
       rect.y +
@@ -122,6 +122,21 @@ async function desktop() {
   const key = key => page.keyboard.press(key)
   const click = selector => el(selector).click()
   const wheel = dy => page.mouse.wheel(0, dy)
+  const caption = el('.annotation[data-part=ngram] small')
+  for (const phrase of ['Hash bigrams', 'Read 16 rows', 'Join 2,048']) {
+    await caption.filter({ hasText: phrase }).waitFor()
+  }
+  for (let i = 0; i < 16; i++) {
+    await page.mouse.move(...(await point('ngram-' + i)))
+    assert.equal(await tip().getAttribute('data-part'), 'ngram-' + i)
+    assert.ok((await tip().textContent()).includes(initial.rows[i].toLocaleString('en-US')))
+  }
+  await click('.annotation[data-part=ngram]')
+  assert.equal(await el('.gram-tables .readout').count(), 16)
+  assert.match(await el('#now-text').textContent(), /^L02/)
+  await click('#modal [data-do=close]')
+  await click('[data-token="3"]')
+  console.log('N-gram lookup animation, 16 recorded row IDs and layer 2 navigation passed')
   await hover(2)
   assert.equal(
     await el('#network-hint .tip-card').evaluate(c => getComputedStyle(c).animationName),

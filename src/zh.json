@@ -1,4 +1,13 @@
 {
+  "N-gram tables": "N-gram 表",
+  "Hash bigrams and trigrams": "计算二元组和三元组的哈希值",
+  "Read 16 rows × 128 values": "从 16 张表各读取 128 个值",
+  "Join 2,048 values → Layer 2": "拼成 2,048 维向量 → 第 2 层",
+  "16 tables × 128 values": "16 张表 × 128 个值",
+  "8 bigram and 8 trigram tables": "二元组和三元组各 8 张表",
+  "{0} · Table {1}": "{0} · 表 {1}",
+  "For {0}, each sheet shows the 128 values read from one table. The 16 rows join into a vector that feeds layer 2.": "处理 {0} 时，每张薄片显示从一张表读出的 128 个值。16 行拼成一个向量，送入第 2 层。",
+  "Click to see all 16 row IDs": "点击查看全部 16 个命中行号",
   "Watch a real Qwen4-35B-A3B token move through 40 layers in 3D. Inspect its vectors, attention, expert routes, parameter counts and next-token probabilities.": "在三维视图中跟随一个词元穿过 Qwen4-35B-A3B 的 40 层网络，查看真实推理中的向量、注意力、专家路由、参数量和下一个词元的概率。",
   "Explorer views": "切换视图",
   "Field guide": "使用指南",

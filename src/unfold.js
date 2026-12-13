@@ -66,6 +66,7 @@ function connect(graph, focus, expanded, gain, exposure = 1) {
     const touches = source === focus || target === focus
     const short = source.layer && target.layer && target.layer % 4 !== 1
     pose.gain = outer ? exposure * mix(1, touches ? (short ? 3.8 : 0.59) : 0.19, expanded) : gain
+    if (w.lookup) pose.gain *= source.table != null ? source.pose.opacity : target.pose.opacity
   }
   for (const d of graph.dots) {
     const start = (d.side === 1 && d.owner.exit) || d.owner.pose
@@ -89,6 +90,10 @@ export function arrange(model, detail, layer, open, solo) {
 
   for (const p of model.nodes) {
     const pose = p.pose
+    if (p.table != null) {
+      pose.opacity = 1 - windowed(open, 0, 0.26)
+      continue
+    }
     p.exit = null
     let toX,
       toY = 0,
@@ -161,8 +166,8 @@ export function arrange(model, detail, layer, open, solo) {
 export function pickSheet(nodes, screen, px, py, slop = 3) {
   let closest = null,
     score = Infinity
-  for (const { layer, pose, id } of nodes) {
-    if (!layer || pose.opacity < 0.04) continue
+  for (const { layer, table, pose, id } of nodes) {
+    if ((!layer && table == null) || pose.opacity < 0.04) continue
     const { x, y, z, h, d } = pose
     const mid = screen(x, y, z)
     const side = screen(x, y, z + d * 0.5)

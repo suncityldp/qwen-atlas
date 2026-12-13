@@ -13,6 +13,7 @@ import {
   vectorFor,
   stageName,
   position,
+  playbackTick,
   advance,
   maxTick,
   STAGES,
@@ -206,6 +207,7 @@ function update(force = false) {
     scene.dirty = true
   }
   scene.current = atLayer ? frame.layer : 0
+  scene.lookupProgress = Math.min(1, (state.tick % STAGES) / A(2))
   if (newStage && state.view === 'model') scene.mark(atLayer ? frame.layer : 0)
   const local = ((state.tick % 1) + (frame.kind === 'moe' ? 1 : 0)) * 0.5
   scene.phase =
@@ -283,7 +285,7 @@ function selectPart(id) {
           'linear_attn.in_proj_z',
         ][i]
     dialog.open('matrices', { key })
-  } else if (id === 'ple') {
+  } else if (id === 'ple' || id === 'ngram' || id.startsWith('ngram-')) {
     seek(frame.index * STAGES + A(2))
     dialog.open('ple')
   } else if (id === 'attnOut') {
@@ -487,7 +489,10 @@ function loop(now) {
   prev = now
   if (state.view !== 'scale' && !dialog.isOpen()) {
     if (state.playing) {
-      state.tick = Math.min(maxTick(trace()), state.tick + (dt * state.speed * STAGES) / 4.6)
+      state.tick = Math.min(
+        maxTick(trace()),
+        playbackTick(state.tick, dt * state.speed, state.view === 'model'),
+      )
       if (state.tick >= maxTick(trace())) playing(false)
       update()
     }

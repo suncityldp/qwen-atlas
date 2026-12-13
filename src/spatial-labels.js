@@ -29,6 +29,11 @@ export class Labels {
       this.model = graph
       for (const item of graph.labels) {
         this.el.append((item.element = labelButton(item)))
+        if (item.id === 'ngram') {
+          this.lookupNote = document.createElement('small')
+          this.lookupNote.setAttribute('aria-hidden', 'true')
+          item.element.append(this.lookupNote)
+        }
         if (item.id === 'stack') this.stack = item
       }
       for (const side of [-1, 1]) {
@@ -73,6 +78,17 @@ export class Labels {
       label.element.querySelector('strong').textContent = clean(t)
       label.element.setAttribute('aria-label', tr(label.title) + ' ' + clean(t))
     }
+  }
+  lookup(progress) {
+    const text =
+      progress < 0.32
+        ? tr('Hash bigrams and trigrams')
+        : progress < 0.54
+          ? tr('Read 16 rows × 128 values')
+          : progress < 0.98
+            ? tr('Join 2,048 values → Layer 2')
+            : tr('16 tables × 128 values')
+    if (this.lookupNote.textContent !== text) this.lookupNote.textContent = text
   }
   mark(layer) {
     const btn = this.stack.element
@@ -158,6 +174,10 @@ export class Labels {
           x = inner ? mix(this.model.byId.get('layer-' + focus).x, plan.x(item.x), open) : item.x
         }
         const point = view.screen(x, p.y + (side * p.h) / 2, p.z)
+        if (item.id === 'ngram') {
+          place(el, point, side, micro ? 156 : 208, micro ? 36 : 44, micro ? 30 : 40, opacity)
+          continue
+        }
         const length = item.token && narrow ? 47 : (item.length || 32) * (micro ? 0.76 : narrow ? 0.84 : 1)
         const width = item.token ? (micro ? 72 : 112) : item.title.length * 7 + (item.subtitle ? 52 : 23)
         const size = (item.token ? 58 : 24) * (micro ? 0.82 : 1)
@@ -199,6 +219,22 @@ const nameOf = text => {
 }
 export function explain(id, pass, layer, example) {
   const token = '“' + nameOf(pass.text) + '”'
+  if (id === 'ngram' || id.startsWith('ngram-')) {
+    const group = id === 'ngram'
+    const i = Number(id.slice(6))
+    return {
+      eyebrow: tr('N-gram tables'),
+      meta: tr('Layer {0}', '02'),
+      title: group
+        ? tr('8 bigram and 8 trigram tables')
+        : tr('{0} · Table {1}', i < 8 ? tr('Bigram') : tr('Trigram'), two(i)),
+      body: tr(
+        'For {0}, each sheet shows the 128 values read from one table. The 16 rows join into a vector that feeds layer 2.',
+        token,
+      ),
+      stat: group ? tr('Click to see all 16 row IDs') : tr('Selected row') + ' · ' + num(pass.rows[i]),
+    }
+  }
   if (id.startsWith('layer-')) {
     const n = +id.slice(6)
     const info = pass.layers[n - 1]
@@ -419,7 +455,7 @@ export class HoverLabel {
     const v = this.view
     const id = this.id === 'stack' && v.current ? 'layer-' + v.current : this.id
     const expanded = v.detail && id === 'layer-' + v.focus
-    const primary = expanded ? v.detail.byId.get('mix') : v.model.byId.get(id)
+    const primary = expanded ? v.detail.byId.get('mix') : v.model.byId.get(id === 'ngram' ? 'ngram-7' : id)
     const part = primary || (id === 'stack' ? v.model.byId.get('layer-20') : v.detail?.byId.get(id))
     if (!part) return this.hide()
     this.target = part

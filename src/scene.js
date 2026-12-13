@@ -136,6 +136,7 @@ export class SceneView {
     }
     if (nextToken || changed.length) this.renderer.update(this.model, pass, layer, nextToken ? null : changed)
     if (nextToken) {
+      this.lookupClock = 0
       this.labels.token(pass)
       this.tip.refresh()
       this.cameraDirty = this.dirty = true
@@ -254,9 +255,15 @@ export class SceneView {
       this.cameraDirty = this.dirty = true
     }
     if (!this.reduce) this.time += dt * (playing ? speed : 0.34)
+    // At rest, replay the short lookup slowly. During playback it ends at the layer 2 input.
+    if (playing) this.lookupClock = this.lookupProgress
+    else if (!this.reduce && this.mode === 'model') this.lookupClock = (this.lookupClock + dt / 3.6) % 1
     if (!this.dirty && (this.reduce || now - this.lastDraw < (this.lowPower ? 66 : playing ? 15 : 32))) return
     if (this.cameraDirty) this.updateCamera()
+    const lookup = this.reduce ? 1 : this.lookupClock
+    if (this.mode === 'model') this.labels.lookup(lookup)
     this.renderer.draw(this.camera, {
+      lookup,
       time: this.time,
       phase: this.phase,
       current: this.current,
@@ -277,13 +284,13 @@ export class SceneView {
     const outer = this.model
     if (outer.visible) {
       for (const node of outer.nodes) {
-        if (node.layer || node.cover || node.pose.opacity < 0.1) continue
+        if (node.layer || node.cover || node.table != null || node.pose.opacity < 0.1) continue
         const { x: a, y: b, z } = node.pose
         if (distance(this.screen(a, b, z), { x, y }) < (this.open > 0.5 ? 9 : 17)) return node.id
       }
     }
     const hit = this.renderer.select((2 * x) / this.w - 1, 1 - (2 * y) / this.h, this.camera)
-    if (hit && !hit.layer) return hit.id
+    if (hit && !hit.layer && hit.table == null) return hit.id
     const sheet = outer.visible
       ? pickSheet(outer.plates, (...p) => this.screen(...p), x, y, touch ? 8 : 3)
       : null

@@ -69,8 +69,10 @@ function makeLights(graph, uniforms) {
       ends.push(...c.d)
       final.push(...rgb(c.to))
       colors.push(...rgb(c.from), (0.68 + 1.8 * c.alpha) * (halo ? 0.26 : 1))
-      params.push(radius * (halo ? 4.5 : 1), c.speed, c.phase, halo)
-      range.push(c.t0, c.t1)
+      // Negative speed selects a single timed lookup pulse instead of continuous flow.
+      params.push(radius * (halo ? 4.5 : 1), c.lookup ? -1 : c.speed, c.phase, halo)
+      if (c.lookup) range.push(...c.lookup)
+      else range.push(c.t0, c.t1)
     }
   }
   graph.dots.forEach((d, i) => {
@@ -189,12 +191,18 @@ export function textureBytes(p, pass, layer, target) {
   }
 }
 
+export function tableLight(p, progress) {
+  const peak = 0.38 + (p.table % 8) * 0.013
+  return Math.max(0, 1 - Math.abs(progress - peak) / 0.17)
+}
+
 export class Renderer {
   constructor(canvas, context) {
     this.webgl = new THREE.WebGLRenderer({ canvas, context, alpha: false, antialias: false })
     this.webgl.setClearColor(0x000000)
     this.scene = new THREE.Scene()
     this.shared = {
+      lookup: uniform(0),
       time: uniform(0),
       phase: uniform(0),
       playing: uniform(0),
@@ -284,6 +292,7 @@ export class Renderer {
     }
   }
   draw(camera, state) {
+    this.shared.lookup.value = state.lookup
     this.shared.time.value = state.time
     this.shared.phase.value = state.phase
     this.shared.playing.value = state.playing ? 1 : 0
@@ -301,7 +310,7 @@ export class Renderer {
         const { x, y, z, w, h, d, opacity } = p.pose
         mesh.visible = graph.visible && opacity > 0.001
         if (!mesh.visible) continue
-        const hover = state.hover === p.id
+        const hover = state.hover === p.id || (state.hover === 'ngram' && p.table != null)
         mesh.position.set(x, y, z)
         mesh.scale.set(w, h, d)
         const glow = outer ? p.layer === state.current : state.current && Math.abs(p.t - state.phase) < 0.1
@@ -312,6 +321,7 @@ export class Renderer {
           (outer && state.open > 0.5) || !state.playing
             ? 0
             : Math.exp(-(((p.t - state.phase) * 16) ** 2)) * opacity
+        if (p.table != null) uniforms.energy.value = tableLight(p, state.lookup) * 2.5 * opacity
       }
     }
     const renderer = this.webgl
