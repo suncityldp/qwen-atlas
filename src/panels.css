@@ -1054,6 +1054,7 @@ details p {
   color: var(--sub);
 }
 .switches button,
+.music-level,
 .shortcuts > div {
   width: 100%;
   display: flex;
@@ -1063,6 +1064,20 @@ details p {
   padding: 8px 0;
   font-weight: 500;
   text-align: left;
+}
+.music-level input {
+  min-width: 0;
+  flex: 1;
+  accent-color: var(--teal);
+  cursor: pointer;
+}
+.music-level output {
+  min-width: 4ch;
+  font: 12px var(--mono);
+  text-align: right;
+}
+.switches button {
+  white-space: normal;
 }
 .switches small {
   display: block;

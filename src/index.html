@@ -54,6 +54,15 @@
         </nav>
         <div class="header-tools">
           <button id="language" type="button">中文</button>
+          <button
+            class="square"
+            id="music"
+            aria-label="Background music"
+            aria-pressed="false"
+            title="Background music · Adjust volume in settings"
+          >
+            <i data-icon="Music 17"></i>
+          </button>
           <button class="text-button" data-action="guide" aria-label="Field guide">
             <i data-icon="BookOpen 17"></i><span>Field guide</span>
           </button>
@@ -61,8 +70,8 @@
           <button
             class="square"
             data-action="settings"
-            title="Display & shortcuts"
-            aria-label="Display and shortcuts"
+            title="Settings & shortcuts"
+            aria-label="Settings and shortcuts"
           >
             <i data-icon="Settings 18"></i>
           </button>
@@ -273,6 +282,7 @@
     </div>
     <div id="popover" class="popover" hidden></div>
     <dialog id="modal" aria-labelledby="dialog-title"></dialog>
+    <audio id="soundtrack" preload="none" loop src="data:audio/mpeg;base64,<!-- MUSIC -->"></audio>
     <div class="sr-only" role="status" id="announce"></div>
     <noscript
       >Enable JavaScript to explore the recorded neural network. 请启用 JavaScript 查看推理记录。</noscript

@@ -221,7 +221,7 @@ export function guidePanel({ pass, frame, ex }, opt) {
   }
 }
 
-export function settingsPanel({ scene }) {
+export function settingsPanel({ scene, music }) {
   const keys = [
     [tr('Play or pause'), 'Space'],
     [tr('Step backward or forward'), '← →'],
@@ -239,9 +239,12 @@ export function settingsPanel({ scene }) {
     [tr('Close details or fold the layer back'), 'Esc'],
   ]
   return {
-    title: tr('Display & shortcuts'),
+    title: tr('Settings & shortcuts'),
     kicker: 'Neural Atlas',
+    mount: music.mount,
     body: `<div class="switches">
+      <button role="switch" id="music-switch"><span>${tr('Background music')}<small>Tidal Light · 1:36</small></span><i></i></button>
+      <label class="music-level">${tr('Music volume')}<input id="volume" type="range" min="0" max="100"><output for="volume"></output></label>
       <button role="switch" data-toggle="labels" aria-checked="${scene.showLabels}"><span>${tr('3D labels')}<small>${tr('Show names and callouts')}</small></span><i></i></button>
       <button role="switch" data-toggle="reduce" aria-checked="${scene.reduce}"><span>${tr('Reduce motion')}<small>${tr('Freeze ambient flow and skip view animations')}</small></span><i></i></button>
       </div>

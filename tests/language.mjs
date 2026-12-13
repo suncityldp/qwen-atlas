@@ -14,6 +14,18 @@ try {
   const toggle = () => click('#language')
   const close = () => click('[data-do=close]')
   await page.goto(file)
+  const soundtrack = page.locator('#soundtrack')
+  assert.ok(await soundtrack.evaluate(audio => audio.loop && audio.paused))
+  assert.equal(await page.getAttribute('#music', 'aria-label'), '背景音乐')
+  await click('#music')
+  await page.waitForFunction(() => document.querySelector('#soundtrack').currentTime > 0)
+  await click('[data-action=settings]')
+  assert.equal(await page.getAttribute('#music-switch', 'aria-checked'), 'true')
+  await page.locator('#volume').fill('42')
+  await click('#music-switch')
+  await page.locator('#music[aria-pressed=false]').waitFor()
+  assert.ok(await soundtrack.evaluate(audio => audio.paused))
+  await close()
   assert.equal(await text('.ins-head h2'), '词元检查器')
   assert.match(await text('.ins-bottom .plain-note'), /通俗解释/)
   assert.equal(await text('.chance:first-child b'), 'jumps')
@@ -61,6 +73,11 @@ try {
   assert.equal(await text('.scale-heading h1'), 'Parameter map')
   await page.reload()
   assert.equal(await text('.ins-head h2'), 'Token inspector')
+  assert.equal(await page.getAttribute('#music', 'aria-label'), 'Background music')
+  assert.ok(await soundtrack.evaluate(audio => audio.paused))
+  await click('[data-action=settings]')
+  assert.equal(await page.inputValue('#volume'), '42')
+  await close()
   await page.goto(file + '?lang=zh')
   assert.equal(await text('.ins-head h2'), '词元检查器')
   for (const width of [320, 375, 420, 661, 760, 860, 981, 1024, 1366]) {
@@ -80,7 +97,7 @@ try {
     }
   }
   assert.deepEqual(errors, [])
-  console.log('Offline language switching, trace state, preference and responsive headers passed')
+  console.log('Offline music, language switching, trace state, preferences and responsive headers passed')
 } finally {
   await browser.close()
 }

@@ -8,6 +8,10 @@ Use **中文** or **EN** in the top right to switch languages without losing you
 
 技术说明下方的「通俗解释」用一句话说明这一步在做什么。切换到英文后，看 **In simple terms** 这一行。
 
+点击右上角的音符即可播放或暂停原创配乐《Tidal Light》。乐曲每 96 秒循环一次，音量可在齿轮菜单中调整。离线版已内置音乐，打开页面时默认关闭。
+
+Click the music note to play or pause *Tidal Light*, an original 96-second loop included in the offline page. Music starts off. Adjust the volume in **Settings & shortcuts**.
+
 Explore [Qwen4-35B-A3B](https://huggingface.co/Qwen/Qwen4-35B-A3B) one token at a time. Rotate a Three.js model of all 40 decoder layers, open a layer and trace its matrix operations, then watch a selected word become the next input.
 
 **Open [index.html](index.html) in a current browser.** This single file includes the visualizer, fonts, shaders, four recordings, weight samples and licenses. It runs offline from disk. You can share just that file. The optional Python recorder needs a separate local checkpoint.

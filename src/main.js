@@ -28,6 +28,7 @@ import { wave, drawGrid, chanceRows } from './charts.js'
 import { attachMenus } from './menus.js'
 import { makeDialog } from './dialog.js'
 import { layerInspector } from './inspect.js'
+import { setupMusic } from './music.js'
 
 const $ = s => document.querySelector(s)
 const $$ = s => [...document.querySelectorAll(s)]
@@ -42,6 +43,7 @@ setupLanguage(() => {
   update(true)
 })
 fillIcons()
+const music = setupMusic()
 const state = {
   example: 'fox',
   view: 'model',
@@ -57,7 +59,7 @@ const state = {
 const trace = () => examples[state.example]
 const scene = new SceneView($('#viewport'), selectPart)
 let pass, frame, stamp, lastInspectorLayer
-const read = () => ({ pass, frame, ex: trace(), layer: state.cursor, scene })
+const read = () => ({ pass, frame, ex: trace(), layer: state.cursor, scene, music })
 const menus = attachMenus({
   state,
   playing,

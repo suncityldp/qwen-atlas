@@ -50,6 +50,7 @@ export async function bundle() {
     }),
   )
   const content = template
+    .replace('<!-- MUSIC -->', (await readFile('data/tidal-light.mp3')).toString('base64'))
     .replace('/* STYLES */', () => css.outputFiles[0].text)
     .replace('/* JS */', () => js.outputFiles[0].text.replace(/<\/script/gi, '<\\/script'))
     .replace(
